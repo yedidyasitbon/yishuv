@@ -68,11 +68,11 @@ export function deleteMember(uid) {
   return deleteDoc(doc(db, 'members', uid));
 }
 
-export async function approveRequest(request, { displayName, color, role, committeeId, pendingName }) {
+export async function approveRequest(request, { displayName, color, role, committeeId, committeeIds, pendingName }) {
   const batch = writeBatch(db);
   assignPendingIn(batch, request.id, pendingName);
   batch.set(doc(db, 'members', request.id), {
-    email: request.email, displayName, color, role, committeeId: committeeId || null,
+    email: request.email, displayName, color, role, committeeId: committeeId || null, committeeIds: committeeIds || [],
     active: true, addedAt: serverTimestamp(), addedBy: state.me.id
   });
   batch.delete(doc(db, 'accessRequests', request.id));

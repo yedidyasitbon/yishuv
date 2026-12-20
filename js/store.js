@@ -27,3 +27,8 @@ export const isAdmin = () => state.me?.role === 'admin';
 export const memberById = (uid) => state.membersById.get(uid);
 export const memberName = (uid) => state.membersById.get(uid)?.displayName || 'חבר לשעבר';
 export const committeeById = (id) => state.committees.find((c) => c.id === id);
+// הוועדות של חבר (אפשר כמה). תומך גם בשדה הישן committeeId.
+export function memberCommittees(m) {
+  const ids = Array.isArray(m?.committeeIds) ? m.committeeIds : (m?.committeeId ? [m.committeeId] : []);
+  return ids.map(committeeById).filter(Boolean);
+}

@@ -1,7 +1,7 @@
 // חלונות של משימה: טופס יצירה/עריכה ומסך פרטים (צ׳קליסט, סטטוס, תגובות)
 import { icons } from './icons.js';
 import { esc, el, toast, openModal, confirmDialog, avatar } from './ui.js';
-import { state, subscribe, committeeById, memberById, memberName } from './store.js';
+import { state, subscribe, committeeById, memberById, memberName, memberCommittees } from './store.js';
 import { dateKey, parseKey, addDays, today, fmtDayMonth, fmtDayLong, hebShort } from './hebrew.js';
 import {
   PRIORITY, TASK_STATUS, saveTask, setStatus, setChecklist, deleteTask,
@@ -46,7 +46,7 @@ export function openTaskEditor({ task = null, eventId = null, date = null, commi
   const selected = new Set(t.assignees || (assignee ? [assignee] : []));
   const linkedEventId = t.eventId ?? eventId;
   const linkedEvent = linkedEventId ? state.events.get(linkedEventId) : null;
-  const com = isNew ? (committeeId !== undefined ? committeeId : me.committeeId) : t.committeeId;
+  const com = isNew ? (committeeId !== undefined ? committeeId : (memberCommittees(me)[0]?.id || null)) : t.committeeId;
   const due = t.dueDate ?? (date ? dateKey(date) : '');
   let priority = t.priority || 'normal';
 

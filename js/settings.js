@@ -3,7 +3,7 @@ import { icons } from './icons.js';
 import {
   esc, el, toast, openModal, confirmDialog, readForm, colorPicker, avatar, PALETTE
 } from './ui.js';
-import { state, subscribe, isAdmin, committeeById } from './store.js';
+import { state, subscribe, isAdmin, committeeById, memberCommittees } from './store.js';
 import { getPref, setPref } from './prefs.js';
 import { appConfig } from './firebase-config.js';
 import {
@@ -28,7 +28,7 @@ export function mount(view) {
 function build() {
   const me = state.me;
   const admin = isAdmin();
-  const myCommittee = committeeById(me.committeeId);
+  const myCommittees = memberCommittees(me);
   const theme = getPref('theme');
 
   const root = el(`<div>
@@ -41,7 +41,7 @@ function build() {
             <div class="sub ltr">${esc(me.email)}</div>
             <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">
               <span class="badge ${me.role === 'admin' ? 'primary' : ''}">${ROLE_LABEL[me.role] || ROLE_LABEL.member}</span>
-              ${myCommittee ? `<span class="badge">${esc(myCommittee.name)}</span>` : ''}
+              ${myCommittees.map((c) => `<span class="badge">${esc(c.name)}</span>`).join('')}
             </div>
           </div>
           <span class="chev">${icons.chevron}</span>
@@ -95,14 +95,14 @@ function build() {
       </div>
       <div class="card">
         ${state.members.map((m) => {
-          const c = committeeById(m.committeeId);
+          const coms = memberCommittees(m).map((c) => esc(c.name)).join(', ');
           const tag = admin ? 'button' : 'div';
           return `
           <${tag} class="list-item" ${admin ? `data-action="edit-member" data-id="${esc(m.id)}"` : ''}>
             ${avatar(m)}
             <div class="grow">
               <div class="title">${esc(m.displayName)}</div>
-              <div class="sub">${c ? esc(c.name) : ''}${admin ? `${c ? ' · ' : ''}<span class="ltr">${esc(m.email)}</span>` : ''}</div>
+              <div class="sub">${coms}${admin ? `${coms ? ' · ' : ''}<span class="ltr">${esc(m.email)}</span>` : ''}</div>
             </div>
             ${m.role === 'admin' ? '<span class="badge primary">אדמין</span>' : ''}
             ${m.active === false ? '<span class="badge danger">לא פעיל</span>' : ''}
@@ -119,13 +119,13 @@ function build() {
       </div>
       <div class="card">
         ${state.committees.map((c) => {
-          const count = state.members.filter((m) => m.committeeId === c.id).length;
+          const count = state.members.filter((m) => memberCommittees(m).includes(c)).length;
           const tag = admin ? 'button' : 'div';
           return `
           <${tag} class="list-item" ${admin ? `data-action="edit-committee" data-id="${esc(c.id)}"` : ''}>
             <span class="dot" style="background:${esc(c.color)}"></span>
             <div class="grow"><div class="title">${esc(c.name)}</div></div>
-            <span class="muted small">${count ? `${count} חברים` : ''}</span>
+            <span class="muted small">${count ? (count === 1 ? 'רפרנט אחד' : `${count} רפרנטים`) : 'אין רפרנט'}</span>
             ${admin ? `<span class="chev">${icons.chevron}</span>` : ''}
           </${tag}>`;
         }).join('') || `<div class="empty">${admin ? 'עוד אין ועדות. הוסף את הוועדות של הישוב כדי לשייך אליהן אירועים.' : 'עוד לא הוגדרו ועדות.'}</div>`}
@@ -241,11 +241,13 @@ function memberForm(m = {}, { showActive = false } = {}) {
     <label class="field"><span>מייל</span>
       <input type="email" dir="ltr" value="${esc(m.email || '')}" readonly></label>
     <div class="field"><span>צבע</span>${colorPicker('color', m.color || nextFreeColor())}</div>
-    <label class="field"><span>ועדה</span>
-      <select name="committeeId">
-        <option value="">ללא ועדה</option>
-        ${state.committees.map((c) => `<option value="${esc(c.id)}" ${c.id === m.committeeId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
-      </select></label>
+    ${state.committees.length ? `<div class="field"><span>רפרנט של הוועדות</span>
+      <div class="pick-list">
+        ${(() => { const mine = new Set(memberCommittees(m).map((c) => c.id));
+          return state.committees.map((c) => `<label class="pick"><input type="checkbox" name="com:${esc(c.id)}" ${mine.has(c.id) ? 'checked' : ''}>
+            <span class="dot" style="background:${esc(c.color)}"></span>${esc(c.name)}</label>`).join(''); })()}
+      </div>
+      <span class="hint">כל אחד בצוות יכול להיות רפרנט של ועדה אחת או של כמה ועדות.</span></div>` : ''}
     <label class="field"><span>תפקיד</span>
       <select name="role">
         <option value="member" ${m.role !== 'admin' ? 'selected' : ''}>חבר צוות</option>
@@ -253,6 +255,12 @@ function memberForm(m = {}, { showActive = false } = {}) {
       </select></label>
     ${showActive ? `<label class="check"><input type="checkbox" name="active" ${m.active !== false ? 'checked' : ''}> פעיל (יכול להיכנס לאפליקציה)</label>` : ''}
   </div>`;
+}
+
+// הוועדות שסומנו בטופס. committeeId נשמר גם הוא (הראשונה) בשביל ברירת מחדל במשימות.
+function committeeFields(f) {
+  const committeeIds = state.committees.map((c) => c.id).filter((id) => f['com:' + id]);
+  return { committeeIds, committeeId: committeeIds[0] || null };
 }
 
 const activeAdmins = () => state.members.filter((m) => m.role === 'admin' && m.active !== false);
@@ -289,7 +297,7 @@ function memberDialog(member) {
             }
             await updateMember(member.id, {
               displayName: f.displayName, color: f.color, role: f.role,
-              committeeId: f.committeeId || null, active: f.active
+              ...committeeFields(f), active: f.active
             });
             const n = await assignPending(member.id, f.pendingName);
             toast(n ? `נשמר, ושויכו ${n} משימות` : 'נשמר', 'success');
@@ -311,7 +319,7 @@ function approveDialog(request) {
         label: 'אישור והוספה', kind: 'primary', onClick: async (body) => {
           const f = readForm(body);
           if (!f.displayName) { toast('צריך למלא שם', 'error'); return false; }
-          await approveRequest(request, f);
+          await approveRequest(request, { ...f, ...committeeFields(f) });
           toast(`${f.displayName} נוסף לצוות${f.pendingName ? ' וקיבל את המשימות שלו' : ''}`, 'success');
         }
       }

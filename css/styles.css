@@ -652,7 +652,7 @@ button.list-item:hover { background: var(--surface-2); }
   cursor: pointer; font-size: .9rem; background: var(--surface);
 }
 .pick input { position: absolute; opacity: 0; pointer-events: none; }
-.pick.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+.pick.on, .pick:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
 .linked-event { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
 .linked-event svg { width: 18px; height: 18px; color: var(--text-2); }
 
