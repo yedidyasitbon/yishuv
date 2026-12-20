@@ -51,6 +51,23 @@ export function hebRange(from, to) {
   return `${hebMonthName(a)}–${hebMonthName(b)} ${hebYear(b)}`;
 }
 
+// החודש העברי של תאריך: { m, y, first, last } (first/last = תאריכים לועזיים של היום הראשון והאחרון)
+export function hebMonthOf(d) {
+  const hd = new HDate(d);
+  const m = hd.getMonth();
+  const y = hd.getFullYear();
+  return { m, y, first: new HDate(1, m, y).greg(), last: new HDate(HDate.daysInMonth(m, y), m, y).greg(), name: `${hebMonthName(hd)} ${hebYear(hd)}` };
+}
+
+// טווח לועזי: ״דצמבר 2026 – ינואר 2027״ או ״ינואר–פברואר 2027״
+export function gregRange(from, to) {
+  const mName = (d) => fmt({ month: 'long' }).format(d);
+  if (from.getFullYear() !== to.getFullYear()) return `${fmtMonthYear(from)} – ${fmtMonthYear(to)}`;
+  if (from.getMonth() === to.getMonth()) return fmtMonthYear(from);
+  return `${mName(from)}–${mName(to)} ${to.getFullYear()}`;
+}
+export const fmtGregShort = (d) => fmt({ day: 'numeric', month: 'short' }).format(d); // 1 בינו׳
+
 // ===== חגים, צומות, ראשי חודשים ופרשות =====
 // סוגים: chag (חג), fast (צום), rc (ראש חודש), minor (מועד/חג קטן), modern (יום לאומי), parasha
 const MODERN_KEEP = new Set(["Yom HaShoah", "Yom HaZikaron", "Yom HaAtzma'ut", "Yom Yerushalayim"]);

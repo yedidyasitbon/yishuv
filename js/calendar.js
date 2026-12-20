@@ -6,7 +6,7 @@ import { state, subscribe, committeeById } from './store.js';
 import {
   dateKey, parseKey, addDays, startOfWeek, today, sameDay,
   fmtMonthYear, fmtDayLong, fmtDayMonth, WEEKDAYS_SHORT, WEEKDAYS_LONG,
-  hebDay, hebShort, hebFull, hebRange, holidaysOn, HDate
+  hebDay, hebShort, hebFull, hebRange, holidaysOn, HDate, hebMonthOf, gregRange, fmtGregShort
 } from './hebrew.js';
 import {
   ensureEventsRange, occurrencesByDay, occTimes, timeLabel, eventColor, CATEGORIES
@@ -76,12 +76,12 @@ const taskCard = (t) => `<div class="task-card ${isOverdue(t) ? 'late' : ''}" da
     <span class="task-box"></span><div class="grow"><div class="title">${esc(t.title)}</div><div class="sub">משימה · עד היום הזה</div></div>
   </div>`;
 
-// ===== תצוגת חודש =====
+// ===== תצוגת חודש (לפי החודש העברי) =====
 function renderMonth() {
-  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-  const last = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0);
+  const hm = hebMonthOf(cursor);
+  const { first, last } = hm;
   const start = startOfWeek(first);
-  const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
+  const weeks = Math.ceil((first.getDay() + HDate.daysInMonth(hm.m, hm.y)) / 7);
   const end = addDays(start, weeks * 7 - 1);
   const occ = loadRange(start, end);
   const tasks = loadTasks(start, end);
@@ -90,22 +90,22 @@ function renderMonth() {
   let cells = '';
   for (let i = 0; i < weeks * 7; i++) {
     const d = addDays(start, i);
-    const inMonth = d.getMonth() === cursor.getMonth();
     const hd = new HDate(d);
+    const inMonth = hd.getMonth() === hm.m;
     const hol = holidayItems(d);
     const parasha = hol.filter((x) => x.kind === 'parasha');
     const holidays = hol.filter((x) => x.kind !== 'parasha');
     const events = occ.get(dateKey(d)) || [];
     // אירועים קודם, אחר כך חגים; עד 3 תגיות במשבצת
     const chips = [...events.map((o) => eventChip(o)), ...(tasks.get(dateKey(d)) || []).map(taskChip), ...holidays.map(holidayChip)];
-    const hebLabel = hd.getDate() === 1 || i === 0 ? hebShort(d) : hebDay(d);
+    // היום הלועזי קטן; ב-1 לחודש לועזי (או במשבצת הראשונה) גם שם החודש
+    const gregLabel = d.getDate() === 1 || i === 0 ? fmtGregShort(d) : String(d.getDate());
     cells += `
       <div class="cal-cell ${inMonth ? '' : 'out'} ${d.getDay() === 6 ? 'shabbat' : ''} ${sameDay(d, t) ? 'today' : ''}"
            data-day="${dateKey(d)}" role="button" tabindex="0" aria-label="${esc(fmtDayLong(d))}, ${esc(hebFull(d))}">
         <div class="cal-dates">
-          <span class="greg">${d.getDate()}</span>
-          <span class="heb heb-short">${esc(hebLabel)}</span>
-          <span class="heb heb-long">${esc(hebShort(d))}</span>
+          <span class="hnum">${esc(hd.getDate() === 1 && !inMonth ? hebShort(d) : hebDay(d))}</span>
+          <span class="gsub">${esc(gregLabel)}</span>
         </div>
         <div class="cal-items">
           ${chips.slice(0, 3).join('')}
@@ -116,8 +116,8 @@ function renderMonth() {
   }
 
   return {
-    title: fmtMonthYear(cursor),
-    sub: hebRange(first, last),
+    title: hm.name,
+    sub: gregRange(first, last),
     html: `
       <div class="cal-month">
         <div class="cal-weekdays">${WEEKDAYS_SHORT.map((w, i) => `<div class="${i === 6 ? 'shabbat' : ''}">${w}</div>`).join('')}</div>
@@ -142,8 +142,8 @@ function renderWeek() {
       <div class="week-row ${sameDay(d, t) ? 'today' : ''} ${i === 6 ? 'shabbat' : ''}" data-day="${dateKey(d)}" role="button" tabindex="0">
         <div class="week-date">
           <div class="wd">${WEEKDAYS_LONG[i]}</div>
-          <div class="num">${d.getDate()}</div>
-          <div class="heb">${esc(hebShort(d))}</div>
+          <div class="num">${esc(hebDay(d))}</div>
+          <div class="heb">${esc(fmtGregShort(d))}</div>
         </div>
         <div class="week-items">
           ${hol.map(holidayChip).join('')}
@@ -153,10 +153,10 @@ function renderWeek() {
         </div>
       </div>`;
   }
-  const title = start.getMonth() === end.getMonth()
+  const greg = start.getMonth() === end.getMonth()
     ? `${start.getDate()}–${fmtDayMonth(end)} ${end.getFullYear()}`
     : `${fmtDayMonth(start)} – ${fmtDayMonth(end)} ${end.getFullYear()}`;
-  return { title, sub: hebRange(start, end), html: `<div class="card week-list">${rows}</div>` };
+  return { title: `${hebShort(start)} – ${hebShort(end)}`, sub: greg, html: `<div class="card week-list">${rows}</div>` };
 }
 
 // ===== תצוגת יום =====
@@ -167,15 +167,15 @@ function renderDay() {
   const dayTasks = loadTasks(d, d).get(dateKey(d)) || [];
   const hol = holidayItems(d);
   return {
-    title: fmtDayLong(d).replace(/ \d{4}$/, ''),
-    sub: hebFull(d),
+    title: `יום ${WEEKDAYS_LONG[d.getDay()]}, ${hebShort(d)}`,
+    sub: fmtDayLong(d),
     html: `
       <div class="card card-pad day-card">
         <div class="day-head">
-          <div class="day-num">${d.getDate()}</div>
+          <div class="day-num">${esc(hebDay(d))}</div>
           <div>
-            <div class="title">${esc(fmtDayLong(d))}</div>
-            <div class="muted">${esc(hebFull(d))}</div>
+            <div class="title">${esc(hebFull(d))}</div>
+            <div class="muted">${esc(fmtDayLong(d))}</div>
           </div>
         </div>
         ${hol.length ? `<div class="day-items">${hol.map(holidayChip).join('')}</div>` : ''}
@@ -207,7 +207,7 @@ export function mount(container, { setTitle, actions }) {
   fab.addEventListener('click', () => {
     // בתצוגת החודש הנוכחי: ברירת המחדל היא היום; אחרת התאריך שמוצג
     const t = today();
-    const thisMonth = cursor.getMonth() === t.getMonth() && cursor.getFullYear() === t.getFullYear();
+    const thisMonth = hebMonthOf(cursor).name === hebMonthOf(t).name;
     openEventEditor({ date: view === 'month' && thisMonth ? t : cursor });
   });
   document.body.append(fab);
@@ -233,7 +233,8 @@ export function mount(container, { setTitle, actions }) {
 
   const move = (dir) => {
     if (dir === 0) cursor = today();
-    else if (view === 'month') cursor = new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
+    // חודש עברי קודם/הבא: מהיום הראשון של החודש, יום אחורה או 30 יום קדימה
+    else if (view === 'month') cursor = hebMonthOf(addDays(hebMonthOf(cursor).first, dir > 0 ? 30 : -1)).first;
     else if (view === 'week') cursor = addDays(cursor, 7 * dir);
     else cursor = addDays(cursor, dir);
     render();

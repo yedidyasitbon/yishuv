@@ -441,14 +441,13 @@ button.list-item:hover { background: var(--surface-2); }
 .cal-cell.shabbat { background: color-mix(in srgb, var(--primary) 5%, transparent); }
 .cal-cell.out { opacity: .4; }
 .cal-dates { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; padding: 0 2px; }
-.cal-dates .greg {
-  font-weight: 600; font-size: .9rem;
-  min-width: 24px; height: 24px; line-height: 24px;
-  text-align: center; border-radius: 50%;
+.cal-dates .hnum {
+  font-weight: 700; font-size: .9rem; white-space: nowrap;
+  min-width: 24px; height: 24px; line-height: 24px; padding: 0 4px;
+  text-align: center; border-radius: 12px;
 }
-.cal-cell.today .greg { background: var(--primary); color: var(--primary-contrast); }
-.cal-dates .heb { font-size: .7rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.heb-long { display: none; }
+.cal-cell.today .hnum { background: var(--primary); color: var(--primary-contrast); }
+.cal-dates .gsub { font-size: .66rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-items { display: grid; gap: 2px; min-width: 0; }
 .cal-items .more { font-size: .65rem; color: var(--text-2); padding: 0 3px; }
 .cal-items .parasha { font-size: .62rem; color: var(--text-2); padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -475,8 +474,8 @@ button.list-item:hover { background: var(--surface-2); }
 
 @media (min-width: 700px) {
   .cal-cell { min-height: 108px; padding: 6px; }
-  .heb-short { display: none; }
-  .heb-long { display: inline; }
+  .cal-dates .hnum { font-size: 1rem; }
+  .cal-dates .gsub { font-size: .75rem; }
   .chip { font-size: .75rem; padding: 2px 6px; }
   .cal-items .parasha { font-size: .72rem; }
   .cal-weekdays div { font-size: .85rem; }

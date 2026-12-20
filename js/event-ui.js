@@ -159,8 +159,8 @@ export function openEventDetails(event, occDate) {
     </div>
     <div class="ev-rows">
       <div class="ev-row">${icons.calendar}<div>
-        <div>${esc(fmtDayLong(parseKey(startKey)))}${endKey ? ` – ${esc(fmtDayLong(parseKey(endKey)))}` : ''}</div>
-        <div class="muted small">${esc(hebFull(parseKey(startKey)))}${endKey ? ` – ${esc(hebFull(parseKey(endKey)))}` : ''}</div>
+        <div>${esc(hebFull(parseKey(startKey)))}${endKey ? ` – ${esc(hebFull(parseKey(endKey)))}` : ''}</div>
+        <div class="muted small">${esc(fmtDayLong(parseKey(startKey)))}${endKey ? ` – ${esc(fmtDayLong(parseKey(endKey)))}` : ''}</div>
       </div></div>
       <div class="ev-row">${icons.clock}<div>${ev.allDay ? 'כל היום' : `<bdi dir="ltr">${esc(ev.startTime)}–${esc(ev.endTime)}</bdi>`}</div></div>
       ${recurring ? `<div class="ev-row">${icons.repeat}<div>${esc(recurrenceLabel(ev))}</div></div>` : ''}
