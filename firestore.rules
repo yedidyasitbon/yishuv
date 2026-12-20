@@ -2,7 +2,7 @@ rules_version = '2';
 
 // כללי האבטחה של האפליקציה.
 // מעתיקים את כל הקובץ ל-Firebase: Firestore Database → Rules → Publish.
-// גרסה: שלב 3 (כניסה, חברים, ועדות, אירועים ותגובות).
+// גרסה: שלב 4 (כניסה, חברים, ועדות, אירועים, משימות ותגובות).
 // לפרסום: npx firebase-tools deploy --only firestore:rules
 
 service cloud.firestore {
@@ -79,6 +79,37 @@ service cloud.firestore {
         // מוחקים: הכותב, אדמין, או מי שיצר את האירוע (כשהוא מוחק את האירוע כולו)
         allow delete: if isMember() && (isAdmin() || resource.data.author == request.auth.uid
           || get(/databases/$(database)/documents/events/$(eventId)).data.createdBy == request.auth.uid);
+      }
+    }
+
+    // ===== משימות =====
+    function validTask(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.description is string && d.description.size() <= 4000
+        && d.assignees is list && d.assignees.size() <= 30
+        && d.checklist is list && d.checklist.size() <= 100
+        && d.status in ['open', 'doing', 'done']
+        && d.priority in ['low', 'normal', 'high'];
+    }
+    match /tasks/{taskId} {
+      allow read: if isMember();
+      allow create: if isMember() && validTask(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      // לעדכן יכולים: מי שיצר, אדמין, האחראים, או כל חבר אם המשימה כללית (בלי אחראים)
+      allow update: if isMember() && validTask(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (isAdmin() || resource.data.createdBy == request.auth.uid
+            || resource.data.assignees.size() == 0
+            || request.auth.uid in resource.data.assignees);
+      allow delete: if isMember() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+
+      match /comments/{commentId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.author == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+        allow delete: if isMember() && (isAdmin() || resource.data.author == request.auth.uid
+          || get(/databases/$(database)/documents/tasks/$(taskId)).data.createdBy == request.auth.uid);
       }
     }
   }

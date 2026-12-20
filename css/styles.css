@@ -595,3 +595,95 @@ button.list-item:hover { background: var(--surface-2); }
 }
 .comment-form textarea:focus { border-color: var(--primary); }
 .link-btn { border: 0; background: none; color: var(--text-2); font-size: .8rem; cursor: pointer; padding: 0; text-decoration: underline; }
+
+/* ===== משימות ===== */
+.avatar.xs { width: 24px; height: 24px; font-size: .65rem; }
+.avatars { display: flex; flex: none; align-items: center; }
+.avatars .avatar { border: 2px solid var(--surface); margin-inline-start: -8px; }
+.avatars .avatar:first-child { margin-inline-start: 0; }
+.avatars .more { font-size: .75rem; color: var(--text-2); margin-inline-start: 4px; }
+.text-danger { color: var(--danger) !important; }
+
+.task-filters { display: flex; gap: 8px; margin-bottom: 4px; }
+.task-filters select {
+  min-height: 38px; padding: 0 10px; flex: 1; max-width: 220px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface);
+}
+.task-list { overflow: hidden; }
+.task-row {
+  display: flex; gap: 12px; align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.task-row:last-child { border-bottom: 0; }
+.task-row:hover { background: var(--surface-2); }
+.task-row .grow { flex: 1; min-width: 0; }
+.task-row .title { font-weight: 500; overflow-wrap: anywhere; }
+.task-row.done .title { text-decoration: line-through; color: var(--text-2); }
+.task-row.is-overdue { box-shadow: inset -3px 0 0 var(--danger); }
+.task-row .prio { color: var(--danger); font-weight: 700; }
+.task-check {
+  flex: none; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--border); background: var(--surface);
+  display: grid; place-items: center;
+  color: #fff; font-weight: 700; font-size: .9rem; cursor: pointer;
+}
+.task-check:hover:not(:disabled) { border-color: var(--success, #16a34a); }
+.task-row.done .task-check { background: var(--success, #16a34a); border-color: var(--success, #16a34a); }
+.task-check:disabled { cursor: default; opacity: .5; }
+.task-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--text-2); margin-top: 2px; }
+.task-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.task-meta svg { width: 14px; height: 14px; }
+.task-meta .overdue { color: var(--danger); font-weight: 600; }
+.task-meta .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.task-meta .general { color: var(--primary); }
+.member-head { align-items: center; gap: 8px; }
+.icon-btn.sm { width: 32px; height: 32px; }
+.icon-btn.sm svg { width: 18px; height: 18px; }
+
+/* בחירת אחראים */
+.pick-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.pick {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px 4px 4px; padding-inline: 4px 12px;
+  border: 1px solid var(--border); border-radius: 999px;
+  cursor: pointer; font-size: .9rem; background: var(--surface);
+}
+.pick input { position: absolute; opacity: 0; pointer-events: none; }
+.pick.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+.linked-event { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.linked-event svg { width: 18px; height: 18px; color: var(--text-2); }
+
+/* פרטי משימה */
+.td-title { font-size: 1.25rem; margin: 8px 0 12px; }
+.td-title.done { text-decoration: line-through; color: var(--text-2); }
+.td-status { margin-bottom: 14px; }
+.td-status.readonly button:not(.active) { opacity: .5; }
+.ev-row.overdue, .ev-row.overdue svg { color: var(--danger); }
+.link-btn.strong { font-size: 1rem; color: var(--primary); text-decoration: none; font-weight: 500; }
+.checklist-wrap { margin-top: 18px; }
+.checklist-wrap .section-head { margin-inline: 0; }
+.checklist { display: grid; gap: 2px; }
+.cl-item { display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+.cl-item .check { flex: 1; }
+.cl-item.done span { text-decoration: line-through; color: var(--text-2); }
+.cl-add { display: flex; gap: 8px; margin-top: 8px; }
+.cl-add input { flex: 1; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.cl-add .btn svg { width: 18px; height: 18px; }
+
+/* משימות בלוח השנה ובאירוע */
+.chip.task { background: var(--surface-2); color: var(--text); border: 1px dashed var(--border); cursor: pointer; }
+.chip.task.late { border-color: var(--danger); color: var(--danger); }
+.task-card {
+  display: flex; gap: 12px; align-items: center;
+  padding: 10px 12px; border-radius: var(--radius-sm);
+  border: 1px dashed var(--border); cursor: pointer;
+}
+.task-card.late { border-color: var(--danger); }
+.task-card.late .title { color: var(--danger); }
+.task-card .sub { font-size: .8rem; color: var(--text-2); }
+.task-box { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 50%; flex: none; }
+.ev-tasks { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 14px; }
+.ev-tasks .section-head { margin-inline: 0; }
+.ev-tasks .task-row { padding: 10px 12px; }

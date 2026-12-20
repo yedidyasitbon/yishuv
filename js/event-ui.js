@@ -1,7 +1,7 @@
 // חלונות של אירוע: טופס יצירה/עריכה ומסך פרטים עם תגובות
 import { icons } from './icons.js';
 import { esc, el, toast, openModal, confirmDialog } from './ui.js';
-import { state, committeeById, memberById } from './store.js';
+import { state, subscribe, committeeById, memberById } from './store.js';
 import {
   HDate, dateKey, parseKey, addDays, fmtDayLong, hebFull
 } from './hebrew.js';
@@ -10,6 +10,9 @@ import {
   occurrences, timeLabel, recurrenceLabel, eventColor, canEdit, spanOf
 } from './events.js';
 import { commentsBlock } from './comments.js';
+import { tasksForEvent } from './task-data.js';
+import { openTaskEditor, openTaskDetails, switchModal } from './task-ui.js';
+import { taskRow, toggleDone } from './tasks.js';
 
 const opt = (value, label, selected) =>
   `<option value="${esc(value)}" ${selected ? 'selected' : ''}>${esc(label)}</option>`;
@@ -164,6 +167,32 @@ export function openEventDetails(event, occDate) {
     </div>
   </div>`);
 
+  // משימות שקשורות לאירוע (למשל: להזמין כיבוד, לשלוח הודעה לישוב)
+  const tasksEl = el(`<div class="ev-tasks">
+      <div class="section-head"><h2>משימות לאירוע</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-new-task>${icons.plus}<span>משימה</span></button></div>
+      <div class="ev-task-list"></div>
+    </div>`);
+  const renderTasks = () => {
+    const list = tasksForEvent(ev.id);
+    tasksEl.querySelector('.ev-task-list').innerHTML = list.length
+      ? `<div class="card task-list">${list.map(taskRow).join('')}</div>`
+      : '<div class="muted small">אין משימות. אפשר להוסיף משימות הכנה ולשייך אחראים.</div>';
+  };
+  renderTasks();
+  const unsubTasks = subscribe(renderTasks);
+  tasksEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-new-task]')) {
+      switchModal(() => openTaskEditor({ eventId: ev.id, date: parseKey(startKey), committeeId: ev.committeeId || null }));
+      return;
+    }
+    const tg = e.target.closest('[data-toggle]');
+    if (tg) { toggleDone(tg.dataset.toggle); return; }
+    const row = e.target.closest('[data-task]');
+    if (row) switchModal(() => openTaskDetails(row.dataset.task));
+  });
+  body.append(tasksEl);
+
   const comments = commentsBlock(['events', ev.id]);
   body.append(comments.el);
 
@@ -178,7 +207,7 @@ export function openEventDetails(event, occDate) {
     );
   }
 
-  openModal({ title: 'פרטי אירוע', body, actions }).then(() => comments.stop());
+  openModal({ title: 'פרטי אירוע', body, actions }).then(() => { comments.stop(); unsubTasks(); });
 }
 
 async function deleteFlow(ev, startKey, recurring) {

@@ -5,6 +5,7 @@ import {
 } from './firebase.js';
 import { state, notify, isAdmin } from './store.js';
 import { stopEventsData } from './events.js';
+import { startTasks, stopTasks } from './task-data.js';
 
 const byHebrewName = (a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'he');
 
@@ -27,7 +28,7 @@ export function startTeamData() {
     notify();
   }, (e) => console.error('committees', e)));
 
-
+  startTasks();
   syncAdminData();
 }
 
@@ -51,6 +52,7 @@ export function stopTeamData() {
   unsubRequests?.();
   unsubRequests = null;
   stopEventsData();
+  stopTasks();
   Object.assign(state, { members: [], membersById: new Map(), committees: [], accessRequests: [] });
 }
 

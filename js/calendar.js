@@ -12,6 +12,8 @@ import {
   ensureEventsRange, occurrencesByDay, occTimes, timeLabel, eventColor, CATEGORIES
 } from './events.js';
 import { openEventEditor, openEventDetails } from './event-ui.js';
+import { tasksByDay, isOverdue } from './task-data.js';
+import { openTaskDetails } from './task-ui.js';
 
 const VIEWS = [['month', 'חודש'], ['week', 'שבוע'], ['day', 'יום']];
 
@@ -63,6 +65,17 @@ function loadRange(from, to) {
     (ev) => !committeeFilter || ev.committeeId === committeeFilter);
 }
 
+// משימות פתוחות לפי תאריך יעד (אפשר להסתיר בהגדרות)
+function loadTasks(from, to) {
+  if (!getPref('showTasksOnCalendar')) return new Map();
+  return tasksByDay(dateKey(from), dateKey(to), (t) => !committeeFilter || t.committeeId === committeeFilter);
+}
+
+const taskChip = (t) => `<div class="chip task ${isOverdue(t) ? 'late' : ''}" data-task="${esc(t.id)}" title="משימה: ${esc(t.title)}">☐ ${esc(t.title)}</div>`;
+const taskCard = (t) => `<div class="task-card ${isOverdue(t) ? 'late' : ''}" data-task="${esc(t.id)}">
+    <span class="task-box"></span><div class="grow"><div class="title">${esc(t.title)}</div><div class="sub">משימה · עד היום הזה</div></div>
+  </div>`;
+
 // ===== תצוגת חודש =====
 function renderMonth() {
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -71,6 +84,7 @@ function renderMonth() {
   const weeks = Math.ceil((first.getDay() + last.getDate()) / 7);
   const end = addDays(start, weeks * 7 - 1);
   const occ = loadRange(start, end);
+  const tasks = loadTasks(start, end);
   const t = today();
 
   let cells = '';
@@ -83,7 +97,7 @@ function renderMonth() {
     const holidays = hol.filter((x) => x.kind !== 'parasha');
     const events = occ.get(dateKey(d)) || [];
     // אירועים קודם, אחר כך חגים; עד 3 תגיות במשבצת
-    const chips = [...events.map((o) => eventChip(o)), ...holidays.map(holidayChip)];
+    const chips = [...events.map((o) => eventChip(o)), ...(tasks.get(dateKey(d)) || []).map(taskChip), ...holidays.map(holidayChip)];
     const hebLabel = hd.getDate() === 1 || i === 0 ? hebShort(d) : hebDay(d);
     cells += `
       <div class="cal-cell ${inMonth ? '' : 'out'} ${d.getDay() === 6 ? 'shabbat' : ''} ${sameDay(d, t) ? 'today' : ''}"
@@ -117,6 +131,7 @@ function renderWeek() {
   const start = startOfWeek(cursor);
   const end = addDays(start, 6);
   const occ = loadRange(start, end);
+  const tasks = loadTasks(start, end);
   const t = today();
   let rows = '';
   for (let i = 0; i < 7; i++) {
@@ -133,7 +148,8 @@ function renderWeek() {
         <div class="week-items">
           ${hol.map(holidayChip).join('')}
           ${events.map(eventCard).join('')}
-          ${!hol.length && !events.length ? '<div class="muted small">—</div>' : ''}
+          ${(tasks.get(dateKey(d)) || []).map(taskCard).join('')}
+          ${!hol.length && !events.length && !tasks.get(dateKey(d)) ? '<div class="muted small">—</div>' : ''}
         </div>
       </div>`;
   }
@@ -148,6 +164,7 @@ function renderDay() {
   const d = cursor;
   const occ = loadRange(d, d);
   const events = occ.get(dateKey(d)) || [];
+  const dayTasks = loadTasks(d, d).get(dateKey(d)) || [];
   const hol = holidayItems(d);
   return {
     title: fmtDayLong(d).replace(/ \d{4}$/, ''),
@@ -169,7 +186,10 @@ function renderDay() {
       </div>
       <div class="card day-events">
         ${events.map(eventCard).join('') || '<div class="empty">אין אירועים ביום הזה.</div>'}
-      </div>`
+      </div>
+      ${dayTasks.length ? `
+      <div class="section-head" style="margin-top:20px"><h2>משימות שצריך לסיים עד היום (${dayTasks.length})</h2></div>
+      <div class="card day-events">${dayTasks.map(taskCard).join('')}</div>` : ''}`
   };
 }
 
@@ -236,7 +256,9 @@ export function mount(container, { setTitle, actions }) {
     if (add) { openEventEditor({ date: parseKey(add.dataset.add) }); return; }
     // לחיצה על אירוע פותחת את הפרטים (בחודש בנייד התגיות קטנות, אז לחיצה שם פותחת את היום)
     const evEl = e.target.closest('[data-event]');
+    const taskEl = e.target.closest('[data-task]');
     const narrowMonth = view === 'month' && window.innerWidth < 700;
+    if (taskEl && !narrowMonth) { openTaskDetails(taskEl.dataset.task); return; }
     if (evEl && !narrowMonth) {
       const ev = state.events.get(evEl.dataset.event);
       if (ev) openEventDetails(ev, evEl.dataset.date);

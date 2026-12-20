@@ -6,6 +6,8 @@ export const state = {
   membersById: new Map(),     // uid → חבר
   committees: [],
   events: new Map(),      // אירועים שנטענו (לפי טווח התאריכים המוצג + כל החוזרים)
+  tasks: [],             // כל המשימות (טוענים הכל: צוות קטן)
+  tasksLoaded: false,
   accessRequests: []     // רק לאדמין
 };
 

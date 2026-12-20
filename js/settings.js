@@ -62,6 +62,8 @@ function build() {
             הצגת חגים, ראשי חודשים וצומות בלוח</label>
           <label class="check"><input type="checkbox" data-pref="showParasha" ${getPref('showParasha') ? 'checked' : ''}>
             הצגת פרשת השבוע</label>
+          <label class="check"><input type="checkbox" data-pref="showTasksOnCalendar" ${getPref('showTasksOnCalendar') ? 'checked' : ''}>
+            הצגת משימות פתוחות בלוח (ביום היעד שלהן)</label>
         </div>
       </div>
     </section>
