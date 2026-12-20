@@ -113,6 +113,23 @@ service cloud.firestore {
       }
     }
 
+    // ===== נושאים לדיון =====
+    // כל חבר מעלה נושא בשמו, וכל חבר יכול לעדכן (לשייך למפגש, לסמן שדיברו עליו).
+    // מוחקים: מי שהעלה, או אדמין.
+    function validTopic(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.description is string && d.description.size() <= 2000
+        && d.status in ['open', 'discussed'];
+    }
+    match /topics/{topicId} {
+      allow read: if isMember();
+      allow create: if isMember() && validTopic(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isMember() && validTopic(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isMember() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+    }
+
     // ===== יומן עדכונים =====
     // כל חבר רושם רק בשם עצמו. אי אפשר לערוך רשומה; אדמין יכול למחוק.
     match /activity/{id} {

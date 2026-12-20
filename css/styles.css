@@ -731,3 +731,12 @@ button.list-item:hover { background: var(--surface-2); }
   flex: none; font-size: .75rem; padding: 2px 8px; border-radius: 999px;
   border: 1px dashed var(--text-2); color: var(--text-2); white-space: nowrap;
 }
+
+/* נושאים לדיון */
+.topic-desc { color: var(--text-2); font-size: .88rem; margin-top: 2px; white-space: pre-line; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.meeting-head { display: flex; align-items: center; gap: 8px; }
+.meeting-head h2 { flex: 1; line-height: 1.5; }
+.meeting-head .badge { vertical-align: middle; }
+.ev-topics { margin-top: 16px; }
+.ev-topics .task-row { padding: 10px 12px; }

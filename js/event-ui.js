@@ -13,6 +13,8 @@ import { commentsBlock } from './comments.js';
 import { tasksForEvent } from './task-data.js';
 import { openTaskEditor, openTaskDetails, switchModal } from './task-ui.js';
 import { taskRow, toggleDone } from './tasks.js';
+import { topicsForMeeting, isTeamMeeting } from './topic-data.js';
+import { topicRow, openTopicEditor, toggleDiscussed } from './topic-ui.js';
 
 const opt = (value, label, selected) =>
   `<option value="${esc(value)}" ${selected ? 'selected' : ''}>${esc(label)}</option>`;
@@ -180,7 +182,33 @@ export function openEventDetails(event, occDate) {
       : '<div class="muted small">אין משימות. אפשר להוסיף משימות הכנה ולשייך אחראים.</div>';
   };
   renderTasks();
-  const unsubTasks = subscribe(renderTasks);
+
+  // נושאים לדיון במפגש הזה (באירוע חוזר: רק של המופע הזה)
+  const topicsEl = el(`<div class="ev-tasks ev-topics">
+      <div class="section-head"><h2>נושאים לדיון</h2>
+        <button type="button" class="btn btn-sm btn-outline" data-new-topic>${icons.plus}<span>נושא</span></button></div>
+      <div class="ev-topic-list"></div>
+    </div>`);
+  const renderTopics = () => {
+    const list = topicsForMeeting(ev.id, startKey);
+    topicsEl.querySelector('.ev-topic-list').innerHTML = list.length
+      ? `<div class="card task-list">${list.map((t) => topicRow(t)).join('')}</div>`
+      : '<div class="muted small">אין נושאים. כל אחד יכול להוסיף נושא שרוצה לדבר עליו.</div>';
+  };
+  renderTopics();
+  topicsEl.addEventListener('click', (e) => {
+    if (e.target.closest('[data-new-topic]')) {
+      switchModal(() => openTopicEditor({ meeting: { eventId: ev.id, date: startKey, title: ev.title } }));
+      return;
+    }
+    const tg = e.target.closest('[data-discussed]');
+    if (tg) { toggleDiscussed(tg.dataset.discussed); return; }
+    const row = e.target.closest('[data-topic]');
+    const topic = row && state.topics.find((t) => t.id === row.dataset.topic);
+    if (topic) switchModal(() => openTopicEditor({ topic }));
+  });
+
+  const unsubTasks = subscribe(() => { renderTasks(); renderTopics(); });
   tasksEl.addEventListener('click', (e) => {
     if (e.target.closest('[data-new-task]')) {
       switchModal(() => openTaskEditor({ eventId: ev.id, date: parseKey(startKey), committeeId: ev.committeeId || null }));
@@ -191,7 +219,8 @@ export function openEventDetails(event, occDate) {
     const row = e.target.closest('[data-task]');
     if (row) switchModal(() => openTaskDetails(row.dataset.task));
   });
-  body.append(tasksEl);
+  // במפגש הנושאים באים קודם
+  if (isTeamMeeting(ev)) body.append(topicsEl, tasksEl); else body.append(tasksEl, topicsEl);
 
   const comments = commentsBlock(['events', ev.id], { activity: () => ({ title: ev.title, owner: ev.createdBy }) });
   body.append(comments.el);

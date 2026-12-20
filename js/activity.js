@@ -13,6 +13,7 @@ export const ACTIVITY_LABELS = {
   task_assigned: 'משימה שויכה',
   task_done: 'משימה הושלמה',
   task_delete: 'משימה נמחקה',
+  topic_new: 'נושא חדש לדיון',
   comment: 'תגובה חדשה'
 };
 

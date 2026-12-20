@@ -12,9 +12,9 @@ let filter = sessionStorage.getItem('updates.filter') || 'all';
 
 const KIND = {
   event_new: 'ev', event_edit: 'ev', event_delete: 'del', event_cancel_one: 'del',
-  task_new: 'task', task_assigned: 'task', task_done: 'done', task_delete: 'del', comment: 'comment'
+  task_new: 'task', task_assigned: 'task', task_done: 'done', task_delete: 'del', comment: 'comment', topic_new: 'topic'
 };
-const ICON = { ev: icons.calendar, task: icons.tasks, done: icons.tasks, del: icons.close, comment: icons.bell };
+const ICON = { topic: icons.topics, ev: icons.calendar, task: icons.tasks, done: icons.tasks, del: icons.close, comment: icons.bell };
 
 function dayTitle(d) {
   const diff = Math.round((today() - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
@@ -49,6 +49,7 @@ function item(a, prevSeen) {
 }
 
 async function openTarget(type, id) {
+  if (type === 'topic') { location.hash = '#/topics'; return; }
   if (type === 'task') {
     if (state.tasks.some((t) => t.id === id)) openTaskDetails(id);
     else toast('המשימה כבר לא קיימת', 'info');

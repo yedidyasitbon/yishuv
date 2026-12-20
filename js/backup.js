@@ -23,13 +23,13 @@ async function readAll(path, withComments = false) {
 }
 
 export async function downloadBackup() {
-  const [members, committees, events, tasks, activity, accessRequests] = await Promise.all([
+  const [members, committees, events, tasks, activity, accessRequests, topics] = await Promise.all([
     readAll(['members']), readAll(['committees']), readAll(['events'], true),
-    readAll(['tasks'], true), readAll(['activity']), readAll(['accessRequests'])
+    readAll(['tasks'], true), readAll(['activity']), readAll(['accessRequests']), readAll(['topics'])
   ]);
   const data = {
     exportedAt: new Date().toISOString(),
-    members, committees, events, tasks, activity, accessRequests
+    members, committees, events, tasks, topics, activity, accessRequests
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');

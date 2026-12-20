@@ -187,6 +187,7 @@ function renderError(error) {
 const routes = {
   calendar: { label: 'לוח שנה', icon: icons.calendar, load: () => import('./calendar.js') },
   tasks: { label: 'משימות', icon: icons.tasks, load: () => import('./tasks.js') },
+  topics: { label: 'נושאים', icon: icons.topics, load: () => import('./topics.js') },
   updates: { label: 'עדכונים', icon: icons.bell, load: () => import('./updates.js') },
   settings: { label: 'הגדרות', icon: icons.settings, load: () => import('./settings.js') }
 };

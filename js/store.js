@@ -8,6 +8,8 @@ export const state = {
   events: new Map(),      // אירועים שנטענו (לפי טווח התאריכים המוצג + כל החוזרים)
   tasks: [],             // כל המשימות (טוענים הכל: צוות קטן)
   tasksLoaded: false,
+  topics: [],            // נושאים לדיון (טוענים הכל)
+  topicsLoaded: false,
   activity: [],          // 60 הפעולות האחרונות (מסך עדכונים)
   accessRequests: []     // רק לאדמין
 };
