@@ -1,0 +1,56 @@
+rules_version = '2';
+
+// כללי האבטחה של האפליקציה.
+// מעתיקים את כל הקובץ ל-Firebase: Firestore Database → Rules → Publish.
+// גרסה: שלב 1 (כניסה, חברים, ועדות). בכל שלב נוסיף כאן עוד.
+// לפרסום: npx firebase-tools deploy --only firestore:rules
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== פונקציות עזר =====
+    function signedIn() {
+      return request.auth != null;
+    }
+    function memberPath() {
+      return /databases/$(database)/documents/members/$(request.auth.uid);
+    }
+    // חבר פעיל = יש לו מסמך ב-members (לפי ה-uid שלו), והוא לא סומן כלא פעיל
+    function isMember() {
+      return signedIn() && exists(memberPath())
+        && get(memberPath()).data.get('active', true) == true;
+    }
+    function isAdmin() {
+      return isMember() && get(memberPath()).data.get('role', 'member') == 'admin';
+    }
+    function onlyChanges(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // ===== חברי צוות (מסמך לכל חבר, המזהה הוא ה-uid של החשבון) =====
+    match /members/{uid} {
+      // כל חבר רואה את כולם. מי שעוד לא אושר רואה רק את המסמך שלו (כדי לדעת מתי אושר).
+      allow read: if isMember() || (signedIn() && request.auth.uid == uid);
+      allow create, delete: if isAdmin();
+      // אדמין משנה הכול. חבר יכול לשנות אצלו רק שם, צבע ו״נראה לאחרונה״.
+      allow update: if isAdmin()
+        || (isMember() && request.auth.uid == uid
+            && onlyChanges(['displayName', 'color', 'lastSeen']));
+    }
+
+    // ===== בקשות הצטרפות =====
+    match /accessRequests/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 'requestedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60;
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
+    }
+
+    // ===== ועדות =====
+    match /committees/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+  }
+}
