@@ -57,6 +57,12 @@ function build() {
               `<button data-value="${v}" class="${theme === v ? 'active' : ''}">${l}</button>`).join('')}
           </div>
         </div>
+        <div class="form" style="margin-top:16px;gap:12px">
+          <label class="check"><input type="checkbox" data-pref="showHolidays" ${getPref('showHolidays') ? 'checked' : ''}>
+            הצגת חגים, ראשי חודשים וצומות בלוח</label>
+          <label class="check"><input type="checkbox" data-pref="showParasha" ${getPref('showParasha') ? 'checked' : ''}>
+            הצגת פרשת השבוע</label>
+        </div>
       </div>
     </section>
 
@@ -138,6 +144,10 @@ function build() {
       setPref('theme', b.dataset.value);
       root.querySelectorAll('[data-group="theme"] button').forEach((x) => x.classList.toggle('active', x === b));
     });
+  });
+
+  root.querySelectorAll('[data-pref]').forEach((input) => {
+    input.addEventListener('change', () => setPref(input.dataset.pref, input.checked));
   });
 
   root.addEventListener('click', (e) => {

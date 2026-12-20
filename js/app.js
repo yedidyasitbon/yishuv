@@ -192,7 +192,7 @@ function mountShell() {
       <main class="main">
         <div class="offline-banner" id="offline-banner" hidden>אין חיבור לאינטרנט. שינויים יישמרו וישלחו כשהחיבור יחזור.</div>
         <header class="topbar">
-          <h1 id="page-title"></h1>
+          <div class="title-wrap"><h1 id="page-title"></h1><div class="page-sub" id="page-sub" hidden></div></div>
           <div class="topbar-actions" id="topbar-actions"></div>
         </header>
         <div class="view" id="view"></div>
@@ -252,9 +252,11 @@ async function route() {
   }
 }
 
-function setTitle(text) {
+function setTitle(text, sub = '') {
   const h = document.getElementById('page-title');
+  const s = document.getElementById('page-sub');
   if (h) h.textContent = text;
+  if (s) { s.textContent = sub; s.hidden = !sub; }
 }
 
 // מצב ניפוי באגים מהקונסולה

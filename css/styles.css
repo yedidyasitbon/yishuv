@@ -114,7 +114,9 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
-.topbar h1 { font-size: 1.35rem; flex: 1; }
+.title-wrap { flex: 1; min-width: 0; }
+.topbar h1 { font-size: 1.35rem; }
+.page-sub { font-size: .85rem; color: var(--text-2); margin-top: 1px; }
 .topbar-actions { display: flex; gap: 6px; align-items: center; }
 .view { padding: 4px 16px 16px; max-width: 900px; margin: 0 auto; }
 
@@ -395,3 +397,111 @@ button.list-item:hover { background: var(--surface-2); }
 .toast.error { background: var(--danger); color: #fff; }
 .toast.success { background: var(--success); color: #fff; }
 @media (min-width: 900px) { #toasts { bottom: 24px; } }
+
+/* ===== לוח שנה ===== */
+.cal-views { margin-bottom: 12px; }
+.cal-month {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-weekdays div {
+  text-align: center;
+  font-size: .75rem; font-weight: 600;
+  color: var(--text-2);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cal-weekdays .shabbat { color: var(--primary); }
+.cal-cell {
+  min-height: 74px;
+  padding: 4px 3px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
+  background: transparent;
+  text-align: start;
+  display: flex; flex-direction: column; gap: 2px;
+  cursor: pointer;
+  min-width: 0;
+}
+.cal-cell:nth-child(7n + 1) { border-inline-start: 0; }
+.cal-cell:hover { background: var(--surface-2); }
+.cal-cell.shabbat { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.cal-cell.out { opacity: .4; }
+.cal-dates { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; padding: 0 2px; }
+.cal-dates .greg {
+  font-weight: 600; font-size: .9rem;
+  min-width: 24px; height: 24px; line-height: 24px;
+  text-align: center; border-radius: 50%;
+}
+.cal-cell.today .greg { background: var(--primary); color: var(--primary-contrast); }
+.cal-dates .heb { font-size: .7rem; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heb-long { display: none; }
+.cal-items { display: grid; gap: 2px; min-width: 0; }
+.cal-items .more { font-size: .65rem; color: var(--text-2); padding: 0 3px; }
+.cal-items .parasha { font-size: .62rem; color: var(--text-2); padding: 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* תגיות של חגים ואירועים */
+.chip {
+  font-size: .65rem; line-height: 1.35;
+  padding: 1px 4px;
+  border-radius: 5px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--surface-2); color: var(--text);
+}
+.chip-chag { background: #fde8e8; color: #b42318; }
+.chip-fast { background: #ececf0; color: #475467; }
+.chip-rc { background: #f1e9fe; color: #6d28d9; }
+.chip-minor { background: #fdf1dc; color: #a15c07; }
+.chip-modern { background: #e3effd; color: #1d4ed8; }
+.chip-parasha { background: transparent; color: var(--text-2); padding-inline: 0; }
+[data-theme="dark"] .chip-chag { background: #3d1d1d; color: #fca5a5; }
+[data-theme="dark"] .chip-fast { background: #2a2d35; color: #c3c8d1; }
+[data-theme="dark"] .chip-rc { background: #2d2140; color: #c4b5fd; }
+[data-theme="dark"] .chip-minor { background: #3a2c12; color: #fcd34d; }
+[data-theme="dark"] .chip-modern { background: #1b2a45; color: #93c5fd; }
+
+@media (min-width: 700px) {
+  .cal-cell { min-height: 108px; padding: 6px; }
+  .heb-short { display: none; }
+  .heb-long { display: inline; }
+  .chip { font-size: .75rem; padding: 2px 6px; }
+  .cal-items .parasha { font-size: .72rem; }
+  .cal-weekdays div { font-size: .85rem; }
+}
+
+/* תצוגת שבוע */
+.week-row {
+  display: flex; gap: 14px; align-items: flex-start;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0; border-bottom: 1px solid var(--border);
+  background: transparent;
+  text-align: start; cursor: pointer;
+}
+.week-row:last-child { border-bottom: 0; }
+.week-row:hover { background: var(--surface-2); }
+.week-row.shabbat { background: color-mix(in srgb, var(--primary) 5%, transparent); }
+.week-date { width: 64px; flex: none; text-align: center; }
+.week-date .wd { font-size: .75rem; color: var(--text-2); }
+.week-date .num { font-size: 1.4rem; font-weight: 600; line-height: 1.3; }
+.week-date .heb { font-size: .72rem; color: var(--text-2); }
+.week-row.today .num { color: var(--primary); }
+.week-items { flex: 1; min-width: 0; display: grid; gap: 4px; padding-top: 4px; }
+.week-items .chip, .day-items .chip { font-size: .85rem; padding: 3px 8px; white-space: normal; }
+.week-items .chip-parasha, .day-items .chip-parasha { padding-inline: 0; }
+
+/* תצוגת יום */
+.day-head { display: flex; gap: 14px; align-items: center; }
+.day-head .title { font-weight: 600; }
+.day-num {
+  width: 52px; height: 52px; flex: none;
+  border-radius: 14px;
+  background: var(--primary-soft); color: var(--primary);
+  display: grid; place-items: center;
+  font-size: 1.5rem; font-weight: 700;
+}
+.day-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
