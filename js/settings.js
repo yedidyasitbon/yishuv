@@ -8,8 +8,9 @@ import { getPref, setPref } from './prefs.js';
 import { appConfig } from './firebase-config.js';
 import {
   updateMember, deleteMember, approveRequest, rejectRequest,
-  addCommittee, updateCommittee, deleteCommittee
+  addCommittee, updateCommittee, deleteCommittee, assignPending
 } from './db.js';
+import { pendingNames, guessPending } from './task-data.js';
 import { logout } from './auth.js';
 import { downloadBackup } from './backup.js';
 
@@ -261,7 +262,7 @@ function memberDialog(member) {
   const isSelf = member.id === state.me.id;
   openModal({
     title: 'עריכת חבר צוות',
-    body: memberForm(member, { showActive: true }),
+    body: memberForm(member, { showActive: true }) + pendingPicker(guessPending(member.displayName)),
     actions: [
       {
         label: 'מחיקה', kind: 'danger', onClick: async () => {
@@ -290,7 +291,8 @@ function memberDialog(member) {
               displayName: f.displayName, color: f.color, role: f.role,
               committeeId: f.committeeId || null, active: f.active
             });
-            toast('נשמר', 'success');
+            const n = await assignPending(member.id, f.pendingName);
+            toast(n ? `נשמר, ושויכו ${n} משימות` : 'נשמר', 'success');
           }
         }
       }
@@ -302,7 +304,7 @@ function approveDialog(request) {
   if (!request) return;
   openModal({
     title: 'אישור הצטרפות',
-    body: memberForm({ displayName: request.name, email: request.email }),
+    body: memberForm({ displayName: request.name, email: request.email }) + pendingPicker(guessPending(request.name)),
     actions: [
       { label: 'ביטול', kind: 'ghost' },
       {
@@ -310,7 +312,7 @@ function approveDialog(request) {
           const f = readForm(body);
           if (!f.displayName) { toast('צריך למלא שם', 'error'); return false; }
           await approveRequest(request, f);
-          toast(`${f.displayName} נוסף לצוות`, 'success');
+          toast(`${f.displayName} נוסף לצוות${f.pendingName ? ' וקיבל את המשימות שלו' : ''}`, 'success');
         }
       }
     ]
@@ -400,4 +402,18 @@ function installSection() {
       <div class="section-head"><h2>התקנה בטלפון</h2></div>
       <div class="card card-pad">${body}</div>
     </section>`;
+}
+
+// בחירת משימות שמחכות למישהו שעוד לא הצטרף (מופיע רק אם יש כאלה)
+function pendingPicker(guess) {
+  const names = pendingNames();
+  if (!names.length) return '';
+  return `<div class="form" style="margin-top:12px">
+    <label class="field"><span>משימות שמחכות לו</span>
+      <select name="pendingName">
+        <option value="">בלי</option>
+        ${names.map(([n, c]) => `<option value="${esc(n)}" ${n === guess ? 'selected' : ''}>${esc(n)} (${c} משימות)</option>`).join('')}
+      </select></label>
+    <span class="hint">המשימות שנרשמו על השם הזה יעברו אליו.</span>
+  </div>`;
 }

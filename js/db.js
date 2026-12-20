@@ -68,8 +68,9 @@ export function deleteMember(uid) {
   return deleteDoc(doc(db, 'members', uid));
 }
 
-export async function approveRequest(request, { displayName, color, role, committeeId }) {
+export async function approveRequest(request, { displayName, color, role, committeeId, pendingName }) {
   const batch = writeBatch(db);
+  assignPendingIn(batch, request.id, pendingName);
   batch.set(doc(db, 'members', request.id), {
     email: request.email, displayName, color, role, committeeId: committeeId || null,
     active: true, addedAt: serverTimestamp(), addedBy: state.me.id
@@ -93,3 +94,19 @@ export function deleteCommittee(id) {
   return deleteDoc(doc(db, 'committees', id));
 }
 
+
+// משימות שחיכו לשם מסוים עוברות לחבר (בתוך אותה פעולה)
+function assignPendingIn(batch, uid, pendingName) {
+  if (!pendingName) return 0;
+  const tasks = state.tasks.filter((t) => t.pendingFor === pendingName && !(t.assignees || []).length);
+  tasks.forEach((t) => batch.update(doc(db, 'tasks', t.id), {
+    assignees: [uid], pendingFor: null, updatedAt: serverTimestamp()
+  }));
+  return tasks.length;
+}
+export async function assignPending(uid, pendingName) {
+  const batch = writeBatch(db);
+  const n = assignPendingIn(batch, uid, pendingName);
+  if (n) await batch.commit();
+  return n;
+}

@@ -5,7 +5,7 @@ import { state, subscribe, committeeById, memberById, memberName } from './store
 import { dateKey, parseKey, addDays, today, fmtDayMonth, fmtDayLong, hebShort } from './hebrew.js';
 import {
   PRIORITY, TASK_STATUS, saveTask, setStatus, setChecklist, deleteTask,
-  isOverdue, isDone, canUpdate, canDelete, checklistProgress, newItemId
+  isOverdue, isDone, canUpdate, canDelete, checklistProgress, newItemId, isPending
 } from './task-data.js';
 import { commentsBlock } from './comments.js';
 import { openEventDetails } from './event-ui.js';
@@ -32,6 +32,7 @@ export function dueLabel(t) {
 
 export function assigneesHtml(t, max = 3) {
   const list = (t.assignees || []).map((uid) => memberById(uid) || { displayName: 'חבר לשעבר', color: '#98a2b3' });
+  if (!list.length && isPending(t)) return `<span class="pending-pill" title="עוד לא הצטרף לאפליקציה">${esc(t.pendingFor)}</span>`;
   if (!list.length) return '';
   return `<span class="avatars">${list.slice(0, max).map((m) => avatar(m, 'xs')).join('')}${
     list.length > max ? `<span class="more">+${list.length - max}</span>` : ''}</span>`;
@@ -62,6 +63,9 @@ export function openTaskEditor({ task = null, eventId = null, date = null, commi
           </label>`).join('')}
       </div>
     </div>
+
+    <label class="field"><span>או: שם של מי שעוד לא הצטרף <span class="muted small">(המשימה תעבור אליו כשיאושר)</span></span>
+      <input name="pendingFor" maxlength="40" value="${esc(selected.size ? '' : (t.pendingFor || ''))}" placeholder="למשל: מישל בנגייב"></label>
 
     <div class="row-2">
       <label class="field"><span>תאריך יעד</span>
@@ -120,6 +124,7 @@ export function openTaskEditor({ task = null, eventId = null, date = null, commi
             title: v('title'),
             description: v('description'),
             assignees: [...selected],
+            pendingFor: selected.size ? null : (v('pendingFor') || null),
             dueDate: v('dueDate') || null,
             committeeId: v('committeeId') || null,
             priority,
@@ -167,7 +172,7 @@ export function openTaskDetails(taskOrId) {
         ${isOverdue(t) ? '<span class="badge danger">באיחור</span>' : ''}
         ${t.priority === 'high' ? '<span class="badge warning">דחוף</span>' : ''}
         ${com ? `<span class="badge" style="background:color-mix(in srgb, ${esc(com.color)} 18%, transparent);color:var(--text)">${esc(com.name)}</span>` : ''}
-        ${!assignees.length ? '<span class="badge primary">משימה כללית</span>' : ''}
+        ${!assignees.length && !isPending(t) ? '<span class="badge primary">משימה כללית</span>' : ''}
       </div>
       <h3 class="td-title ${isDone(t) ? 'done' : ''}">${esc(t.title)}</h3>
 
@@ -181,13 +186,14 @@ export function openTaskDetails(taskOrId) {
           <div class="small ${isOverdue(t) ? '' : 'muted'}">${esc(hebShort(parseKey(t.dueDate)))} · ${esc(dueLabel(t))}</div></div></div>` : ''}
         <div class="ev-row">${icons.users}<div>${assignees.length
           ? assignees.map((uid) => esc(memberName(uid))).join(', ')
+          : isPending(t) ? `${esc(t.pendingFor)} <span class="muted small">(עוד לא הצטרף; המשימה תעבור אליו כשיאושר)</span>`
           : 'אין אחראי. כל אחד יכול לקחת.'}</div></div>
         ${t.eventId ? `<div class="ev-row">${icons.calendar}<div>${ev
           ? `<button type="button" class="link-btn strong" data-open-event>${esc(ev.title)}</button>`
           : '<span class="muted">קשורה לאירוע</span>'}</div></div>` : ''}
         ${t.description ? `<div class="ev-desc">${esc(t.description)}</div>` : ''}
         <div class="muted small">נוצרה על ידי ${esc(memberName(t.createdBy))}</div>
-        ${editable && assignees.length === 0 ? `<button type="button" class="btn btn-sm btn-outline" data-take>אני לוקח את זה</button>` : ''}
+        ${editable && assignees.length === 0 && !isPending(t) ? `<button type="button" class="btn btn-sm btn-outline" data-take>אני לוקח את זה</button>` : ''}
       </div>`;
 
     const items = t.checklist || [];

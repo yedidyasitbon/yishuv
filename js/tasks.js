@@ -4,7 +4,7 @@ import { esc, avatar, toast } from './ui.js';
 import { state, subscribe, committeeById } from './store.js';
 import { dateKey, addDays, today } from './hebrew.js';
 import {
-  sortTasks, isDone, isOverdue, isMine, canUpdate, checklistProgress, setStatus
+  sortTasks, isDone, isOverdue, isMine, canUpdate, checklistProgress, setStatus, isGeneral, isPending
 } from './task-data.js';
 import { openTaskEditor, openTaskDetails, dueLabel, assigneesHtml } from './task-ui.js';
 
@@ -29,7 +29,7 @@ export function taskRow(t) {
     t.dueDate && `<span class="${isOverdue(t) ? 'overdue' : ''}">${icons.clock}${esc(dueLabel(t))}</span>`,
     p.total && `<span>☑ ${p.done}/${p.total}</span>`,
     com && `<span><i class="dot" style="background:${esc(com.color)}"></i>${esc(com.name)}</span>`,
-    !(t.assignees || []).length && '<span class="general">כללית</span>'
+    isGeneral(t) && '<span class="general">כללית</span>'
   ].filter(Boolean).join('');
   return `
     <div class="task-row ${isDone(t) ? 'done' : ''} ${isOverdue(t) ? 'is-overdue' : ''}" data-task="${esc(t.id)}">
@@ -78,7 +78,7 @@ function render(container) {
     content = '<div class="empty">טוען…</div>';
   } else if (view === 'mine') {
     const mine = tasks.filter(isMine);
-    const general = tasks.filter((t) => !(t.assignees || []).length && !isDone(t));
+    const general = tasks.filter((t) => isGeneral(t) && !isDone(t));
     content = (mine.length ? byTime(mine) : `<div class="card"><div class="empty">${
       statusFilter === 'done' ? 'עוד לא השלמת משימות.' : 'אין לך משימות פתוחות. 🎉'}</div></div>`)
       + (general.length && statusFilter !== 'done' ? `
@@ -102,7 +102,20 @@ function render(container) {
           ${list(items, 'אין משימות.')}
         </section>`;
     });
-    const general = tasks.filter((t) => !(t.assignees || []).length);
+    // מי שעוד לא הצטרף: קבוצה לכל שם
+    const pending = new Map();
+    tasks.filter(isPending).forEach((t) => {
+      if (!pending.has(t.pendingFor)) pending.set(t.pendingFor, []);
+      pending.get(t.pendingFor).push(t);
+    });
+    [...pending.entries()].sort((a, b) => a[0].localeCompare(b[0], 'he')).forEach(([name, items]) => sections.push(`
+      <section class="section">
+        <div class="section-head member-head">
+          <span class="pending-pill">${esc(name)}</span><h2>(${items.length}) <span class="muted small">עוד לא הצטרף</span></h2>
+        </div>
+        ${list(items)}
+      </section>`));
+    const general = tasks.filter(isGeneral);
     sections.push(`
       <section class="section">
         <div class="section-head"><h2>כלליות, בלי אחראי (${general.length})</h2></div>

@@ -39,6 +39,26 @@ export function stopTasks() {
 export const isDone = (t) => t.status === 'done';
 export const isOverdue = (t) => !isDone(t) && !!t.dueDate && t.dueDate < dateKey(today());
 export const isMine = (t) => (t.assignees || []).includes(state.me?.id);
+// משימה שמחכה למישהו שעוד לא הצטרף לאפליקציה (שם בלבד). תשויך אליו כשיאושר.
+export const isPending = (t) => !!t.pendingFor && !(t.assignees || []).length;
+export const isGeneral = (t) => !(t.assignees || []).length && !t.pendingFor;
+export function pendingNames() {
+  const names = new Map();
+  for (const t of state.tasks) if (isPending(t)) names.set(t.pendingFor, (names.get(t.pendingFor) || 0) + 1);
+  return [...names.entries()].sort((a, b) => a[0].localeCompare(b[0], 'he'));
+}
+// מנחש לאיזה שם ממתין מתאים מי שנרשם (שם מלא, או שם פרטי/משפחה)
+export function guessPending(name) {
+  const norm = (s) => String(s || '').replace(/[׳'״"\-]/g, '').trim().replace(/\s+/g, ' ');
+  const n = norm(name);
+  if (!n) return '';
+  const names = pendingNames().map(([p]) => p);
+  const exact = names.find((p) => norm(p) === n);
+  if (exact) return exact;
+  const words = n.split(' ');
+  const hits = names.filter((p) => norm(p).split(' ').some((w) => words.includes(w)));
+  return hits.length === 1 ? hits[0] : '';
+}
 export const checklistProgress = (t) => {
   const items = t.checklist || [];
   return { done: items.filter((i) => i.done).length, total: items.length };
