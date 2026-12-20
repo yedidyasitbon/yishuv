@@ -143,15 +143,20 @@ function render(container) {
     ${content}`;
 }
 
+// לחיצה כפולה מהירה נספרת פעם אחת
+const busy = new Set();
 export async function toggleDone(id) {
   const t = state.tasks.find((x) => x.id === id);
-  if (!t || !canUpdate(t)) return;
+  if (!t || !canUpdate(t) || busy.has(id)) return;
+  busy.add(id);
   try {
     await setStatus(t, isDone(t) ? 'open' : 'done');
     if (!isDone(t)) toast('המשימה הושלמה ✓', 'success');
   } catch (e) {
     console.error(e);
     toast('השינוי לא נשמר', 'error');
+  } finally {
+    setTimeout(() => busy.delete(id), 600);
   }
 }
 
