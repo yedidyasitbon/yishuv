@@ -9,7 +9,7 @@ import {
   hebDay, hebShort, hebFull, hebRange, holidaysOn, HDate
 } from './hebrew.js';
 import {
-  ensureEventsRange, occurrencesByDay, occTimes, timeLabel, locationLabel, eventColor, CATEGORIES
+  ensureEventsRange, occurrencesByDay, occTimes, timeLabel, eventColor, CATEGORIES
 } from './events.js';
 import { openEventEditor, openEventDetails } from './event-ui.js';
 
@@ -47,13 +47,12 @@ function eventChip(o, { withTime = true } = {}) {
 function eventCard(o) {
   const ev = o.event;
   const com = committeeById(ev.committeeId);
-  const loc = locationLabel(ev);
   return `<div class="ev-card" style="--c:${esc(eventColor(ev))}"
       data-event="${esc(ev.id)}" data-date="${o.date}">
     <div class="ev-time">${esc(timeLabel(o))}</div>
     <div class="grow">
       <div class="title">${esc(ev.title)}</div>
-      <div class="sub">${[com?.name, CATEGORIES[ev.category], loc].filter(Boolean).map(esc).join(' · ')}</div>
+      <div class="sub">${[com?.name, CATEGORIES[ev.category]].filter(Boolean).map(esc).join(' · ')}</div>
     </div>
   </div>`;
 }

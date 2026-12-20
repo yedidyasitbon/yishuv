@@ -7,7 +7,7 @@ import {
 } from './hebrew.js';
 import {
   CATEGORIES, RECURRENCE, findConflicts, saveEvent, deleteEvent, cancelOccurrence,
-  occurrences, timeLabel, locationLabel, recurrenceLabel, eventColor, canEdit, spanOf
+  occurrences, timeLabel, recurrenceLabel, eventColor, canEdit, spanOf
 } from './events.js';
 import { commentsBlock } from './comments.js';
 
@@ -46,15 +46,6 @@ export function openEventEditor({ event = null, date = null } = {}) {
       <label class="field"><span>שעת סיום</span><input type="time" name="endTime" value="${esc(ev.endTime || '20:00')}"></label>
     </div>
 
-    <label class="field"><span>מקום</span>
-      <select name="locationId">
-        ${opt('', 'ללא מקום', !ev.locationId && !ev.locationText)}
-        ${state.locations.map((l) => opt(l.id, l.name, l.id === ev.locationId)).join('')}
-        ${opt('__other', 'מקום אחר…', !ev.locationId && !!ev.locationText)}
-      </select></label>
-    <label class="field" data-show="locationText" ${!ev.locationId && ev.locationText ? '' : 'hidden'}><span>איפה?</span>
-      <input name="locationText" maxlength="60" value="${esc(ev.locationText || '')}"></label>
-
     <label class="field"><span>תיאור</span>
       <textarea name="description" maxlength="2000" placeholder="פרטים, מה להביא, איש קשר...">${esc(ev.description || '')}</textarea></label>
 
@@ -72,7 +63,6 @@ export function openEventEditor({ event = null, date = null } = {}) {
   const $ = (sel) => body.querySelector(sel);
   // שדות שמופיעים לפי בחירות אחרות
   const toggle = (name, show) => { $(`[data-show="${name}"]`).hidden = !show; };
-  f.namedItem('locationId').addEventListener('change', (e) => toggle('locationText', e.target.value === '__other'));
   f.namedItem('recurrence').addEventListener('change', (e) => toggle('until', e.target.value !== 'none'));
 
   const collect = () => {
@@ -86,8 +76,6 @@ export function openEventEditor({ event = null, date = null } = {}) {
       allDay: false,
       startTime: v('startTime') || '19:00',
       endTime: v('endTime') || '20:00',
-      locationId: v('locationId') && v('locationId') !== '__other' ? v('locationId') : null,
-      locationText: v('locationId') === '__other' ? v('locationText') : '',
       description: v('description'),
       recurrence: { type: v('recurrence'), until: v('recurrence') !== 'none' && v('until') ? v('until') : null }
     };
@@ -122,29 +110,24 @@ export function openEventEditor({ event = null, date = null } = {}) {
 }
 
 function confirmConflicts(conflicts) {
-  const sameLoc = conflicts.some((c) => c.sameLocation);
   const rows = conflicts.map((c) => {
     const o = c.other;
     const com = committeeById(o.event.committeeId);
-    const loc = locationLabel(o.event);
-    return `<div class="conflict ${c.sameLocation ? 'same' : ''}">
+    return `<div class="conflict">
       <span class="dot" style="background:${esc(eventColor(o.event))}"></span>
       <div class="grow">
         <div class="title">${esc(o.event.title)}${com ? ` <span class="muted">· ${esc(com.name)}</span>` : ''}</div>
-        <div class="sub">${esc(fmtDayLong(parseKey(c.date)))} · <bdi dir="ltr">${esc(timeLabel(o))}</bdi>${loc ? ` · ${esc(loc)}` : ''}</div>
-        ${c.sameLocation ? '<div class="badge danger">אותו מקום תפוס</div>' : ''}
+        <div class="sub">${esc(fmtDayLong(parseKey(c.date)))} · <bdi dir="ltr">${esc(timeLabel(o))}</bdi></div>
       </div>
     </div>`;
   }).join('');
   return openModal({
-    title: sameLoc ? 'המקום כבר תפוס' : 'יש אירוע באותו זמן',
-    body: `<p style="margin-top:0">${sameLoc
-      ? 'באותו זמן ובאותו מקום כבר קבוע:'
-      : 'באותו זמן כבר קבוע:'}</p><div class="conflicts">${rows}</div>
+    title: 'יש אירוע באותו זמן',
+    body: `<p style="margin-top:0">באותו זמן כבר קבוע:</p><div class="conflicts">${rows}</div>
       <p class="muted small">אפשר לשמור בכל זאת, למשל אם החפיפה מתוכננת.</p>`,
     actions: [
       { label: 'חזרה לעריכה', kind: 'ghost', value: false },
-      { label: 'לשמור בכל זאת', kind: sameLoc ? 'danger' : 'primary', onClick: () => true }
+      { label: 'לשמור בכל זאת', kind: 'primary', onClick: () => true }
     ]
   }).then((v) => v === true);
 }
@@ -157,7 +140,6 @@ export function openEventDetails(event, occDate) {
   const startKey = occ.start;
   const com = committeeById(ev.committeeId);
   const creator = memberById(ev.createdBy);
-  const loc = locationLabel(ev);
   const recurring = (ev.recurrence?.type || 'none') !== 'none';
   const span = spanOf(ev);
   const endKey = span ? dateKey(addDays(parseKey(startKey), span)) : null;
@@ -176,7 +158,6 @@ export function openEventDetails(event, occDate) {
         <div class="muted small">${esc(hebFull(parseKey(startKey)))}${endKey ? ` – ${esc(hebFull(parseKey(endKey)))}` : ''}</div>
       </div></div>
       <div class="ev-row">${icons.clock}<div>${ev.allDay ? 'כל היום' : `<bdi dir="ltr">${esc(ev.startTime)}–${esc(ev.endTime)}</bdi>`}</div></div>
-      ${loc ? `<div class="ev-row">${icons.pin}<div>${esc(loc)}</div></div>` : ''}
       ${recurring ? `<div class="ev-row">${icons.repeat}<div>${esc(recurrenceLabel(ev))}</div></div>` : ''}
       ${ev.description ? `<div class="ev-desc">${esc(ev.description)}</div>` : ''}
       <div class="muted small">נוצר על ידי ${esc(creator?.displayName || 'חבר לשעבר')}</div>
@@ -237,7 +218,6 @@ async function shareEvent(ev, startKey) {
     `📅 ${ev.title}`,
     `${fmtDayLong(d)} · ${hebFull(d)}`,
     ev.allDay ? 'כל היום' : `🕖 ${ev.startTime}–${ev.endTime}`,
-    locationLabel(ev) && `📍 ${locationLabel(ev)}`,
     com && `(${com.name})`,
     ev.description
   ].filter(Boolean);

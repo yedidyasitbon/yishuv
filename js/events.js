@@ -3,7 +3,7 @@ import {
   db, collection, doc, query, where, onSnapshot, getDocs, writeBatch,
   addDoc, updateDoc, serverTimestamp, arrayUnion
 } from './firebase.js';
-import { state, notify, isAdmin, committeeById, locationById, memberById } from './store.js';
+import { state, notify, isAdmin, committeeById, memberById } from './store.js';
 import { HDate, months, dateKey, parseKey, addDays, hebDay, hebMonthName } from './hebrew.js';
 
 export const CATEGORIES = {
@@ -175,7 +175,6 @@ export function timeLabel(o) {
   return `${t.start === '00:00' ? '' : t.start}–${t.end === '24:00' ? '' : t.end}`;
 }
 
-export const locationLabel = (ev) => locationById(ev.locationId)?.name || ev.locationText || '';
 
 export function recurrenceLabel(ev) {
   const r = ev.recurrence || { type: 'none' };
@@ -199,7 +198,7 @@ const overlaps = (a, b) => {
 
 /**
  * מחפש אירועים אחרים שחופפים בזמן לאירוע (בשנה הקרובה, אם הוא חוזר).
- * מחזיר עד 6 חפיפות: [{ date, other (מופע), sameLocation }]
+ * מחזיר עד 6 חפיפות: [{ date, other (מופע) }]
  */
 export async function findConflicts(draft, excludeId) {
   const fromKey = draft.date;
@@ -229,14 +228,10 @@ export async function findConflicts(draft, excludeId) {
       const key = `${o.event.id}|${m.date}`;
       if (seen.has(key) || !overlaps(m, o)) continue;
       seen.add(key);
-      const norm = (t) => (t || '').trim().replace(/\s+/g, ' ');
-      const sameLocation = draft.locationId
-        ? draft.locationId === o.event.locationId
-        : !!norm(draft.locationText) && norm(draft.locationText) === norm(o.event.locationText);
-      found.push({ date: m.date, other: o, sameLocation });
+      found.push({ date: m.date, other: o });
     }
   }
-  found.sort((a, b) => (b.sameLocation - a.sameLocation) || a.date.localeCompare(b.date));
+  found.sort((a, b) => a.date.localeCompare(b.date));
   return found.slice(0, 6);
 }
 
