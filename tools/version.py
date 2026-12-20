@@ -22,7 +22,18 @@ importmap = (
     '  {\n    "imports": {\n' + entries + '\n    }\n  }\n  </script>'
 )
 
+# טעינה מוקדמת: הדפדפן מוריד את כל הקבצים במקביל, במקום לגלות אותם אחד אחרי השני
+vendor = ['vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-firestore.js'] + sorted(
+    'vendor/hebcal/' + p.name for p in (root / 'vendor' / 'hebcal').glob('*.js'))
+preload = '<!-- preload -->\n' + '\n'.join(
+    [f'  <link rel="modulepreload" href="js/{f}?v={version}">' for f in files]
+    + [f'  <link rel="modulepreload" href="{v}">' for v in vendor]) + '\n  <!-- /preload -->'
+
 html = index.read_text(encoding='utf-8')
+if '<!-- preload -->' in html:
+    html = re.sub(r'<!-- preload -->.*?<!-- /preload -->', lambda m: preload, html, flags=re.S)
+else:
+    html = html.replace('</head>', f'  {preload}\n</head>')
 if 'id="versions"' in html:
     html = re.sub(r'<script type="importmap" id="versions">.*?</script>', importmap, html, flags=re.S)
 else:

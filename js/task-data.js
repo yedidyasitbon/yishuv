@@ -14,7 +14,9 @@ export const TASK_STATUS = { open: 'פתוחה', doing: 'בטיפול', done: '�
 let unsub = null;
 let retry = null;
 export function startTasks() {
-  stopTasks();
+  // מתחילים מחדש בלי לרוקן את מה שמוצג
+  clearTimeout(retry);
+  unsub?.();
   unsub = onSnapshot(collection(db, 'tasks'), (snap) => {
     state.tasks = snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
     state.tasksLoaded = true;

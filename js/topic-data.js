@@ -11,7 +11,9 @@ import { logActivity } from './activity.js';
 let unsub = null;
 let retry = null;
 export function startTopics() {
-  stopTopics();
+  // מתחילים מחדש בלי לרוקן את מה שמוצג
+  clearTimeout(retry);
+  unsub?.();
   unsub = onSnapshot(collection(db, 'topics'), (snap) => {
     state.topics = snap.docs.map((d) => {
       const x = d.data({ serverTimestamps: 'estimate' });

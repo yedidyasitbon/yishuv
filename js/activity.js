@@ -42,7 +42,9 @@ export function logActivity(a) {
 let unsub = null;
 let retry = null;
 export function startActivity() {
-  stopActivity();
+  // מתחילים מחדש בלי לרוקן את מה שמוצג
+  clearTimeout(retry);
+  unsub?.();
   // בכניסה הראשונה במכשיר: לא מציגים את כל ההיסטוריה כ״חדש״
   if (!localStorage.getItem('updates.seen')) localStorage.setItem('updates.seen', String(Date.now()));
   unsub = onSnapshot(query(collection(db, 'activity'), orderBy('createdAt', 'desc'), limit(60)), (snap) => {

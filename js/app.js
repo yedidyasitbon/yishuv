@@ -2,7 +2,7 @@
 import { firebaseConfig, appConfig } from './firebase-config.js';
 import { icons } from './icons.js';
 import { esc, toast, errorText } from './ui.js';
-import { state, notify, subscribe, isAdmin } from './store.js';
+import { state, notify, subscribe, isAdmin, loadSnapshot, clearSnapshot } from './store.js';
 import { applyTheme } from './prefs.js';
 
 const root = document.getElementById('app');
@@ -46,6 +46,9 @@ function renderCenter(inner) {
 
 
 async function start() {
+  // נכנסו כבר בעבר במכשיר הזה? מציגים מיד את הנתונים האחרונים, בלי לחכות לשרת
+  await null; // ממתינים שכל הקובץ ייטען (רשימת המסכים מוגדרת בהמשך)
+  if (loadSnapshot()) { mountShell(); notify(); }
   [auth, data] = await Promise.all([import('./auth.js'), import('./db.js')]);
   auth.watchAuth(handleAuth);
 }
@@ -65,8 +68,9 @@ function handleAuth(s) {
     return;
   }
 
-  // כל מצב אחר: יוצאים מהאפליקציה
-  if (sessionStarted) {
+  // כל מצב אחר: יוצאים מהאפליקציה (ומוחקים את הנתונים השמורים במכשיר)
+  clearSnapshot();
+  if (sessionStarted || state.me) {
     data.stopTeamData();
     sessionStarted = false;
   }

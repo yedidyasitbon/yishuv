@@ -16,7 +16,8 @@ let unsubs = [];
 let unsubRequests = null;
 
 export function startTeamData() {
-  stopTeamData();
+  // בפעם הראשונה לא מנקים: אולי כבר מוצגים נתונים שמורים מהמכשיר
+  if (unsubs.length) stopTeamData();
   unsubs.push(onSnapshot(collection(db, 'members'), (snap) => {
     state.members = snap.docs.map((d) => ({ id: d.id, uid: d.id, ...d.data() })).sort(byHebrewName);
     state.membersById = new Map(state.members.map((m) => [m.id, m]));

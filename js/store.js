@@ -23,6 +23,52 @@ export function notify() {
   subscribers.forEach((fn) => {
     try { fn(state); } catch (e) { console.error(e); }
   });
+  scheduleSnapshot();
+}
+
+// ===== תמונת מצב במכשיר =====
+// בפתיחה, הבדיקה מול השרת של גוגל יכולה לקחת כמה שניות (ויותר באינטרנט מסונן).
+// כדי לא לחכות, שומרים במכשיר את הנתונים האחרונים ומציגים אותם מיד, והם מתעדכנים כשהשרת עונה.
+const SNAP = 'snap.v1';
+let snapTimer = null;
+function scheduleSnapshot() {
+  if (!state.me || !state.tasksLoaded) return;
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => {
+    if (!state.me) return;
+    try {
+      localStorage.setItem(SNAP, JSON.stringify({
+        me: state.me, members: state.members, committees: state.committees,
+        events: [...state.events.values()], tasks: state.tasks, topics: state.topics, activity: state.activity
+      }));
+    } catch (e) { console.warn('snapshot', e); }
+  }, 1500);
+}
+
+/** טוען את תמונת המצב האחרונה לתוך state. מחזיר true אם הייתה. */
+export function loadSnapshot() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SNAP) || 'null');
+    if (!s?.me) return false;
+    const toDate = (x) => ({ ...x, at: new Date(x.at) });
+    Object.assign(state, {
+      me: s.me, members: s.members || [], committees: s.committees || [],
+      membersById: new Map((s.members || []).map((m) => [m.id, m])),
+      events: new Map((s.events || []).map((e) => [e.id, e])),
+      tasks: s.tasks || [], tasksLoaded: true,
+      topics: (s.topics || []).map(toDate), topicsLoaded: true,
+      activity: (s.activity || []).map(toDate)
+    });
+    return true;
+  } catch (e) {
+    console.warn('snapshot', e);
+    return false;
+  }
+}
+
+export function clearSnapshot() {
+  clearTimeout(snapTimer);
+  localStorage.removeItem(SNAP);
 }
 
 export const isAdmin = () => state.me?.role === 'admin';
