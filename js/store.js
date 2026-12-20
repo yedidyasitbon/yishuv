@@ -5,7 +5,6 @@ export const state = {
   members: [],           // כל חברי הצוות, ממוינים לפי שם
   membersById: new Map(),     // uid → חבר
   committees: [],
-  locations: [],          // מקומות קבועים (מועדון, בית כנסת...)
   events: new Map(),      // אירועים שנטענו (לפי טווח התאריכים המוצג + כל החוזרים)
   accessRequests: []     // רק לאדמין
 };
@@ -25,4 +24,3 @@ export const isAdmin = () => state.me?.role === 'admin';
 export const memberById = (uid) => state.membersById.get(uid);
 export const memberName = (uid) => state.membersById.get(uid)?.displayName || 'חבר לשעבר';
 export const committeeById = (id) => state.committees.find((c) => c.id === id);
-export const locationById = (id) => state.locations.find((l) => l.id === id);

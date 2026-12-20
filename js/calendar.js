@@ -39,7 +39,7 @@ function eventChip(o, { withTime = true } = {}) {
   const t = occTimes(o);
   const ev = o.event;
   const time = withTime && !t.allDay && o.dayIndex === 0 ? `<span class="t">${esc(ev.startTime)}</span> ` : '';
-  return `<div class="chip ev ${ev.status === 'tentative' ? 'tentative' : ''}" style="--c:${esc(eventColor(ev))}"
+  return `<div class="chip ev" style="--c:${esc(eventColor(ev))}"
     data-event="${esc(ev.id)}" data-date="${o.date}" title="${esc(ev.title)}">${time}${esc(ev.title)}</div>`;
 }
 
@@ -48,11 +48,11 @@ function eventCard(o) {
   const ev = o.event;
   const com = committeeById(ev.committeeId);
   const loc = locationLabel(ev);
-  return `<div class="ev-card ${ev.status === 'tentative' ? 'tentative' : ''}" style="--c:${esc(eventColor(ev))}"
+  return `<div class="ev-card" style="--c:${esc(eventColor(ev))}"
       data-event="${esc(ev.id)}" data-date="${o.date}">
     <div class="ev-time">${esc(timeLabel(o))}</div>
     <div class="grow">
-      <div class="title">${esc(ev.title)}${ev.status === 'tentative' ? ' <span class="badge warning">משוריין</span>' : ''}</div>
+      <div class="title">${esc(ev.title)}</div>
       <div class="sub">${[com?.name, CATEGORIES[ev.category], loc].filter(Boolean).map(esc).join(' · ')}</div>
     </div>
   </div>`;
