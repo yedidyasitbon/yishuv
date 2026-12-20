@@ -2,7 +2,7 @@ rules_version = '2';
 
 // כללי האבטחה של האפליקציה.
 // מעתיקים את כל הקובץ ל-Firebase: Firestore Database → Rules → Publish.
-// גרסה: שלב 4 (כניסה, חברים, ועדות, אירועים, משימות ותגובות).
+// גרסה: שלב 5 (כניסה, חברים, ועדות, אירועים, משימות, תגובות ועדכונים).
 // לפרסום: npx firebase-tools deploy --only firestore:rules
 
 service cloud.firestore {
@@ -111,6 +111,19 @@ service cloud.firestore {
         allow delete: if isMember() && (isAdmin() || resource.data.author == request.auth.uid
           || get(/databases/$(database)/documents/tasks/$(taskId)).data.createdBy == request.auth.uid);
       }
+    }
+
+    // ===== יומן עדכונים =====
+    // כל חבר רושם רק בשם עצמו. אי אפשר לערוך רשומה; אדמין יכול למחוק.
+    match /activity/{id} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.actor == request.auth.uid
+        && request.resource.data.keys().hasOnly(['type', 'actor', 'targetType', 'targetId', 'title', 'date', 'text', 'forUids', 'owner', 'createdAt'])
+        && request.resource.data.type is string && request.resource.data.type.size() <= 30
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.forUids is list && request.resource.data.forUids.size() <= 30;
+      allow delete: if isAdmin();
     }
   }
 }

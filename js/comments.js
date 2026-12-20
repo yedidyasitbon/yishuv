@@ -4,6 +4,7 @@ import {
 } from './firebase.js';
 import { state, isAdmin, memberById } from './store.js';
 import { esc, el, avatar, toast, errorText, confirmDialog } from './ui.js';
+import { logActivity } from './activity.js';
 
 export function relTime(date) {
   if (!date) return 'עכשיו';
@@ -16,10 +17,10 @@ export function relTime(date) {
 }
 
 /**
- * parentPath: למשל ['events', eventId]. onAdded(text) נקרא אחרי שתגובה נשלחה.
+ * parentPath: למשל ['events', eventId]. activity(): פרטים ליומן העדכונים { title, owner, forUids }.
  * מחזיר { el, stop } – יש לקרוא ל-stop כשסוגרים את החלון.
  */
-export function commentsBlock(parentPath, { onAdded } = {}) {
+export function commentsBlock(parentPath, { activity } = {}) {
   const root = el(`
     <div class="comments">
       <div class="section-head"><h2>תגובות</h2></div>
@@ -74,7 +75,9 @@ export function commentsBlock(parentPath, { onAdded } = {}) {
       await addDoc(col, { text, author: state.me.id, createdAt: serverTimestamp() });
       input.value = '';
       input.style.height = 'auto';
-      onAdded?.(text);
+      const info = activity?.() || {};
+      logActivity({ type: 'comment', targetType: parentPath[0] === 'tasks' ? 'task' : 'event', targetId: parentPath[1],
+        title: info.title, owner: info.owner, forUids: info.forUids, text });
     } catch (err) {
       toast(errorText(err), 'error');
     } finally {

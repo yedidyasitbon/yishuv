@@ -4,6 +4,7 @@ import {
   addDoc, updateDoc, serverTimestamp, arrayUnion
 } from './firebase.js';
 import { state, notify, isAdmin, committeeById, memberById } from './store.js';
+import { logActivity } from './activity.js';
 import { HDate, months, dateKey, parseKey, addDays, hebDay, hebMonthName } from './hebrew.js';
 
 export const CATEGORIES = {
@@ -240,23 +241,31 @@ export async function saveEvent(id, data) {
   const payload = { ...data, recurring: (data.recurrence?.type || 'none') !== 'none', updatedAt: serverTimestamp() };
   if (id) {
     await updateDoc(doc(db, 'events', id), payload);
+    logActivity({ type: 'event_edit', targetType: 'event', targetId: id, title: data.title, date: data.date,
+      owner: state.events.get(id)?.createdBy });
     return id;
   }
   const ref = await addDoc(collection(db, 'events'), {
     ...payload, exceptions: [], createdBy: state.me.id, createdAt: serverTimestamp()
   });
+  logActivity({ type: 'event_new', targetType: 'event', targetId: ref.id, title: data.title, date: data.date });
   return ref.id;
 }
 
 // מוחק את האירוע יחד עם התגובות שלו
 export async function deleteEvent(id) {
+  const ev = state.events.get(id);
   const comments = await getDocs(collection(db, 'events', id, 'comments'));
   const batch = writeBatch(db);
   comments.forEach((c) => batch.delete(c.ref));
   batch.delete(doc(db, 'events', id));
   await batch.commit();
+  logActivity({ type: 'event_delete', targetType: 'event', targetId: null, title: ev?.title, date: ev?.date, owner: ev?.createdBy });
 }
 
 // ביטול מופע אחד של אירוע חוזר
-export const cancelOccurrence = (id, startKey) =>
-  updateDoc(doc(db, 'events', id), { exceptions: arrayUnion(startKey), updatedAt: serverTimestamp() });
+export async function cancelOccurrence(id, startKey) {
+  await updateDoc(doc(db, 'events', id), { exceptions: arrayUnion(startKey), updatedAt: serverTimestamp() });
+  const ev = state.events.get(id);
+  logActivity({ type: 'event_cancel_one', targetType: 'event', targetId: id, title: ev?.title, date: startKey, owner: ev?.createdBy });
+}

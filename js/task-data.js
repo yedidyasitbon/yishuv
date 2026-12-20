@@ -5,6 +5,7 @@ import {
 } from './firebase.js';
 import { state, notify, isAdmin } from './store.js';
 import { dateKey, today } from './hebrew.js';
+import { logActivity } from './activity.js';
 
 export const PRIORITY = { high: 'דחוף', normal: 'רגיל', low: 'נמוך' };
 export const TASK_STATUS = { open: 'פתוחה', doing: 'בטיפול', done: 'הושלמה' };
@@ -74,20 +75,33 @@ export function tasksByDay(fromKey, toKey, filter = () => true) {
 export async function saveTask(id, data) {
   const payload = { ...data, updatedAt: serverTimestamp() };
   if (id) {
+    const before = state.tasks.find((t) => t.id === id);
     await updateDoc(doc(db, 'tasks', id), payload);
+    // מי שנוסף עכשיו כאחראי מקבל עדכון
+    const added = (data.assignees || []).filter((u) => !(before?.assignees || []).includes(u));
+    if (data.assignees && added.length) {
+      logActivity({ type: 'task_assigned', targetType: 'task', targetId: id, title: data.title || before?.title,
+        date: data.dueDate ?? before?.dueDate, forUids: added, owner: before?.createdBy });
+    }
     return id;
   }
   const ref = await addDoc(collection(db, 'tasks'), {
     status: 'open', checklist: [], doneAt: null,
     ...payload, createdBy: state.me.id, createdAt: serverTimestamp()
   });
+  logActivity({ type: 'task_new', targetType: 'task', targetId: ref.id, title: data.title, date: data.dueDate,
+    forUids: data.assignees });
   return ref.id;
 }
 
-export function setStatus(task, status) {
-  return updateDoc(doc(db, 'tasks', task.id), {
+export async function setStatus(task, status) {
+  await updateDoc(doc(db, 'tasks', task.id), {
     status, doneAt: status === 'done' ? serverTimestamp() : null, updatedAt: serverTimestamp()
   });
+  if (status === 'done') {
+    logActivity({ type: 'task_done', targetType: 'task', targetId: task.id, title: task.title,
+      forUids: task.assignees, owner: task.createdBy });
+  }
 }
 
 export function setChecklist(task, checklist) {
@@ -96,11 +110,13 @@ export function setChecklist(task, checklist) {
 
 // מוחק את המשימה יחד עם התגובות שלה
 export async function deleteTask(id) {
+  const task = state.tasks.find((t) => t.id === id);
   const comments = await getDocs(collection(db, 'tasks', id, 'comments'));
   const batch = writeBatch(db);
   comments.forEach((c) => batch.delete(c.ref));
   batch.delete(doc(db, 'tasks', id));
   await batch.commit();
+  logActivity({ type: 'task_delete', targetType: 'task', targetId: null, title: task?.title, forUids: task?.assignees, owner: task?.createdBy });
 }
 
 export const newItemId = () => Math.random().toString(36).slice(2, 10);

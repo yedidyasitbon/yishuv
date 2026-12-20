@@ -244,7 +244,9 @@ export function openTaskDetails(taskOrId) {
   // Enter בשדה הצ׳קליסט מוסיף שלב (ולא לוחץ על הכפתור הראשי של החלון)
   addForm.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.stopPropagation(); });
 
-  const comments = commentsBlock(['tasks', id]);
+  const comments = commentsBlock(['tasks', id], {
+    activity: () => { const t = current() || {}; return { title: t.title, owner: t.createdBy, forUids: t.assignees }; }
+  });
   body.append(comments.el);
 
   const unsub = subscribe(render);

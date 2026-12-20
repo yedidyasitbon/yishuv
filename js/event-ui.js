@@ -193,7 +193,7 @@ export function openEventDetails(event, occDate) {
   });
   body.append(tasksEl);
 
-  const comments = commentsBlock(['events', ev.id]);
+  const comments = commentsBlock(['events', ev.id], { activity: () => ({ title: ev.title, owner: ev.createdBy }) });
   body.append(comments.el);
 
   const actions = [

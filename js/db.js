@@ -6,6 +6,7 @@ import {
 import { state, notify, isAdmin } from './store.js';
 import { stopEventsData } from './events.js';
 import { startTasks, stopTasks } from './task-data.js';
+import { startActivity, stopActivity } from './activity.js';
 
 const byHebrewName = (a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'he');
 
@@ -29,6 +30,7 @@ export function startTeamData() {
   }, (e) => console.error('committees', e)));
 
   startTasks();
+  startActivity();
   syncAdminData();
 }
 
@@ -53,6 +55,7 @@ export function stopTeamData() {
   unsubRequests = null;
   stopEventsData();
   stopTasks();
+  stopActivity();
   Object.assign(state, { members: [], membersById: new Map(), committees: [], accessRequests: [] });
 }
 

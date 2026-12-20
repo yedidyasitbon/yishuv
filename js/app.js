@@ -207,12 +207,19 @@ function mountShell() {
   route();
 }
 
-function updateBadges() {
-  const badge = root.querySelector('[data-badge="settings"]');
+function setBadge(key, n) {
+  const badge = root.querySelector(`[data-badge="${key}"]`);
   if (!badge) return;
-  const n = isAdmin() ? state.accessRequests.length : 0;
-  badge.hidden = n === 0;
-  badge.textContent = n;
+  badge.hidden = !n;
+  badge.textContent = n > 9 ? '9+' : n;
+}
+function updateBadges() {
+  setBadge('settings', isAdmin() ? state.accessRequests.length : 0);
+  // עדכונים שעוד לא ראיתי (של אחרים), כשאני לא במסך העדכונים
+  const seen = Number(localStorage.getItem('updates.seen') || 0);
+  const unread = currentRoute === 'updates' ? 0
+    : (state.activity || []).filter((a) => a.actor !== state.me?.id && a.at.getTime() > seen).length;
+  setBadge('updates', unread);
 }
 
 function updateOnline() {
@@ -231,6 +238,7 @@ async function route() {
   }
   if (key === currentRoute && cleanupView) return;
   currentRoute = key;
+  updateBadges();
 
   root.querySelectorAll('.nav a').forEach((a) => a.classList.toggle('active', a.dataset.route === key));
   cleanupView?.();
