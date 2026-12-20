@@ -1,7 +1,7 @@
 // תאריכים עבריים, חגים ופרשות, בעזרת הספרייה @hebcal/core (נטענת מ-CDN בגרסה נעולה)
 import {
   HDate, HebrewCalendar, Locale, gematriya, flags, months
-} from 'https://cdn.jsdelivr.net/npm/@hebcal/core@6.17.1/+esm';
+} from '../vendor/hebcal/hebcal-core@6.17.1.js';
 
 export { HDate, months, gematriya };
 
