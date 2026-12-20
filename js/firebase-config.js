@@ -14,5 +14,5 @@ export const firebaseConfig = {
 
 // שם האפליקציה כפי שיופיע במסך ההתחברות ובתפריט
 export const appConfig = {
-  name: "צוות הישוב"
+  name: "צוות מוביל"
 };

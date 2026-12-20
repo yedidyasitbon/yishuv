@@ -11,6 +11,7 @@ import {
   addCommittee, updateCommittee, deleteCommittee
 } from './db.js';
 import { logout } from './auth.js';
+import { downloadBackup } from './backup.js';
 
 const ROLE_LABEL = { admin: 'אדמין', member: 'חבר צוות' };
 
@@ -130,6 +131,17 @@ function build() {
       </div>
     </section>
 
+    ${installSection()}
+
+    ${admin ? `
+    <section class="section">
+      <div class="section-head"><h2>גיבוי</h2></div>
+      <div class="card card-pad">
+        <p style="margin-top:0">מוריד קובץ עם כל הנתונים: חברים, ועדות, אירועים, משימות ותגובות. מומלץ פעם בחודש, ולשמור בדרייב או במייל.</p>
+        <button class="btn btn-outline" data-action="backup">הורדת גיבוי</button>
+      </div>
+    </section>` : ''}
+
     <section class="section">
       <div class="card">
         <button class="list-item" data-action="logout">
@@ -158,6 +170,25 @@ function build() {
     const id = target.dataset.id;
     const actions = {
       'edit-profile': editProfile,
+      'backup': async () => {
+        target.disabled = true;
+        try {
+          const n = await downloadBackup();
+          toast(`הגיבוי ירד: ${n.events} אירועים, ${n.tasks} משימות`, 'success');
+        } catch (e) {
+          console.error(e);
+          toast('הגיבוי נכשל', 'error');
+        } finally {
+          target.disabled = false;
+        }
+      },
+      'install': async () => {
+        const p = window.installPrompt;
+        if (!p) return;
+        p.prompt();
+        await p.userChoice;
+        window.installPrompt = null;
+      },
       'edit-member': () => memberDialog(state.membersById.get(id)),
       'approve': () => approveDialog(state.accessRequests.find((r) => r.id === id)),
       'reject': () => rejectDialog(state.accessRequests.find((r) => r.id === id)),
@@ -341,3 +372,32 @@ function committeeDialog(committee) {
   });
 }
 
+
+// ===== התקנה כאפליקציה בטלפון =====
+function installSection() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (standalone) return '';
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  let body;
+  if (window.installPrompt) {
+    body = `<p style="margin-top:0">אפשר להתקין את האפליקציה, ואז היא תיפתח מאייקון במסך הבית, כמו כל אפליקציה.</p>
+      <button class="btn btn-primary" data-action="install">התקנה</button>`;
+  } else if (ios) {
+    body = `<ol class="steps">
+      <li>פותחים את האתר ב-<b>Safari</b>.</li>
+      <li>לוחצים על כפתור השיתוף ${icons.share} בתחתית המסך.</li>
+      <li>בוחרים <b>״הוספה למסך הבית״</b>, ואז <b>״הוסף״</b>.</li>
+    </ol>`;
+  } else {
+    body = `<ol class="steps">
+      <li>פותחים את האתר ב-<b>Chrome</b>.</li>
+      <li>לוחצים על ⋮ (שלוש הנקודות) למעלה.</li>
+      <li>בוחרים <b>״הוספה למסך הבית״</b> או <b>״התקנת אפליקציה״</b>.</li>
+    </ol>`;
+  }
+  return `
+    <section class="section">
+      <div class="section-head"><h2>התקנה בטלפון</h2></div>
+      <div class="card card-pad">${body}</div>
+    </section>`;
+}

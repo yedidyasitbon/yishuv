@@ -16,6 +16,17 @@ let unsubShell = null;
 document.title = appConfig.name;
 applyTheme();
 
+// התקנה כאפליקציה: Service Worker (עבודה בלי אינטרנט) ושמירת ״הצעת ההתקנה״ של כרום לאנדרואיד
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('sw', e)));
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  window.installPrompt = e;
+  notify();
+});
+window.addEventListener('appinstalled', () => { window.installPrompt = null; notify(); });
+
 const configured = firebaseConfig.apiKey && !firebaseConfig.apiKey.includes('REPLACE');
 if (!configured) {
   renderCenter(`
@@ -73,7 +84,7 @@ function handleAuth(s) {
 function renderLogin(mode = 'login') {
   const signup = mode === 'signup';
   renderCenter(`
-    <div class="logo">${icons.home}</div>
+    <img class="brand-logo" src="icons/icon-192.png" alt="${esc(appConfig.name)}" width="96" height="96">
     <h1>${esc(appConfig.name)}</h1>
     <p>${signup ? 'הרשמה ראשונה: אחרי ההרשמה מנהל הצוות יאשר אותך.' : 'לוח שנה ומשימות משותפים לצוות'}</p>
     <form class="form" id="auth-form" novalidate style="text-align:start">
@@ -184,7 +195,7 @@ function mountShell() {
   root.innerHTML = `
     <div class="shell">
       <nav class="nav" aria-label="ניווט ראשי">
-        <div class="nav-brand">${esc(appConfig.name)}</div>
+        <div class="nav-brand"><img src="icons/logo-96.png" alt="" width="32" height="32">${esc(appConfig.name)}</div>
         ${Object.entries(routes).map(([key, r]) => `
           <a href="#/${key}" data-route="${key}">${r.icon}<span>${r.label}</span>
             <span class="nav-badge" data-badge="${key}" hidden></span></a>`).join('')}
