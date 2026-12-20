@@ -4,6 +4,7 @@ import {
   setDoc, updateDoc, deleteDoc, addDoc, writeBatch, serverTimestamp
 } from './firebase.js';
 import { state, notify, isAdmin } from './store.js';
+import { stopEventsData } from './events.js';
 
 const byHebrewName = (a, b) => (a.displayName || '').localeCompare(b.displayName || '', 'he');
 
@@ -25,6 +26,13 @@ export function startTeamData() {
       .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'he'));
     notify();
   }, (e) => console.error('committees', e)));
+
+  unsubs.push(onSnapshot(collection(db, 'locations'), (snap) => {
+    state.locations = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'he'));
+    notify();
+  }, (e) => console.error('locations', e)));
 
   syncAdminData();
 }
@@ -48,7 +56,8 @@ export function stopTeamData() {
   unsubs = [];
   unsubRequests?.();
   unsubRequests = null;
-  Object.assign(state, { members: [], membersById: new Map(), committees: [], accessRequests: [] });
+  stopEventsData();
+  Object.assign(state, { members: [], membersById: new Map(), committees: [], locations: [], accessRequests: [] });
 }
 
 // ===== חברי צוות (מסמך לכל חבר, לפי uid) =====
@@ -83,4 +92,15 @@ export function updateCommittee(id, fields) {
 }
 export function deleteCommittee(id) {
   return deleteDoc(doc(db, 'committees', id));
+}
+
+// ===== מקומות קבועים =====
+export function addLocation({ name }) {
+  return addDoc(collection(db, 'locations'), { name, createdAt: serverTimestamp() });
+}
+export function updateLocation(id, fields) {
+  return updateDoc(doc(db, 'locations', id), fields);
+}
+export function deleteLocation(id) {
+  return deleteDoc(doc(db, 'locations', id));
 }

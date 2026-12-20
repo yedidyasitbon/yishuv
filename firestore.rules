@@ -2,7 +2,7 @@ rules_version = '2';
 
 // כללי האבטחה של האפליקציה.
 // מעתיקים את כל הקובץ ל-Firebase: Firestore Database → Rules → Publish.
-// גרסה: שלב 1 (כניסה, חברים, ועדות). בכל שלב נוסיף כאן עוד.
+// גרסה: שלב 3 (כניסה, חברים, ועדות, מקומות, אירועים ותגובות).
 // לפרסום: npx firebase-tools deploy --only firestore:rules
 
 service cloud.firestore {
@@ -51,6 +51,41 @@ service cloud.firestore {
     match /committees/{id} {
       allow read: if isMember();
       allow write: if isAdmin();
+    }
+
+    // ===== מקומות קבועים =====
+    match /locations/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // ===== אירועים =====
+    function validEvent(d) {
+      return d.title is string && d.title.size() > 0 && d.title.size() <= 80
+        && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && d.description is string && d.description.size() <= 2000;
+    }
+    match /events/{eventId} {
+      allow read: if isMember();
+      // כל חבר יכול ליצור אירוע, רק בשם עצמו
+      allow create: if isMember() && validEvent(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+      // עריכה ומחיקה: רק מי שיצר את האירוע, או אדמין. אי אפשר ״להעביר״ אירוע למישהו אחר.
+      allow update: if isMember() && validEvent(request.resource.data)
+        && (isAdmin() || resource.data.createdBy == request.auth.uid)
+        && request.resource.data.createdBy == resource.data.createdBy;
+      allow delete: if isMember() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+
+      // תגובות: כל חבר מגיב בשמו. מוחקים רק הכותב או אדמין. אין עריכה.
+      match /comments/{commentId} {
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.author == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 2000;
+        // מוחקים: הכותב, אדמין, או מי שיצר את האירוע (כשהוא מוחק את האירוע כולו)
+        allow delete: if isMember() && (isAdmin() || resource.data.author == request.auth.uid
+          || get(/databases/$(database)/documents/events/$(eventId)).data.createdBy == request.auth.uid);
+      }
     }
   }
 }
