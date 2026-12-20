@@ -97,8 +97,9 @@ function renderLogin(mode = 'login') {
     b.addEventListener('click', () => renderLogin(b.dataset.mode)));
 
   root.querySelector('#forgot-btn')?.addEventListener('click', async () => {
-    const email = form.email.value.trim();
-    if (!email) { toast('כתוב קודם את המייל שלך בשדה המייל', 'error'); form.email.focus(); return; }
+    const emailInput = form.elements.namedItem('email');
+    const email = emailInput.value.trim();
+    if (!email) { toast('כתוב קודם את המייל שלך בשדה המייל', 'error'); emailInput.focus(); return; }
     try {
       await auth.resetPassword(email);
       toast('אם המייל רשום, נשלח אליו קישור לבחירת סיסמה חדשה. כדאי לבדוק גם בספאם.', 'success', 7000);
@@ -110,9 +111,11 @@ function renderLogin(mode = 'login') {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = form.querySelector('button[type=submit]');
-    const name = form.name?.value.trim();
-    const email = form.email.value.trim();
-    const password = form.password.value;
+    // קוראים את השדות דרך form.elements: ל-form.name יש משמעות אחרת (שם הטופס עצמו)
+    const field = (n) => form.elements.namedItem(n);
+    const name = field('name')?.value.trim() || '';
+    const email = field('email').value.trim();
+    const password = field('password').value;
     if (signup && !name) return toast('צריך למלא שם', 'error');
     if (!email || !password) return toast('צריך למלא מייל וסיסמה', 'error');
     btn.disabled = true;
