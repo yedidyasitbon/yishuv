@@ -3,7 +3,7 @@ import {
   db, collection, doc, query, where, onSnapshot, getDocs, writeBatch,
   addDoc, updateDoc, serverTimestamp, arrayUnion
 } from './firebase.js';
-import { state, notify, isAdmin, committeeById, memberById } from './store.js';
+import { state, notify, isAdmin, committeeById, locationById, memberById } from './store.js';
 import { HDate, months, dateKey, parseKey, addDays, hebDay, hebMonthName } from './hebrew.js';
 
 export const CATEGORIES = {
@@ -175,7 +175,7 @@ export function timeLabel(o) {
   return `${t.start === '00:00' ? '' : t.start}–${t.end === '24:00' ? '' : t.end}`;
 }
 
-export const locationLabel = (ev) => ev.locationText || '';
+export const locationLabel = (ev) => locationById(ev.locationId)?.name || ev.locationText || '';
 
 export function recurrenceLabel(ev) {
   const r = ev.recurrence || { type: 'none' };
@@ -230,7 +230,9 @@ export async function findConflicts(draft, excludeId) {
       if (seen.has(key) || !overlaps(m, o)) continue;
       seen.add(key);
       const norm = (t) => (t || '').trim().replace(/\s+/g, ' ');
-      const sameLocation = !!norm(draft.locationText) && norm(draft.locationText) === norm(o.event.locationText);
+      const sameLocation = draft.locationId
+        ? draft.locationId === o.event.locationId
+        : !!norm(draft.locationText) && norm(draft.locationText) === norm(o.event.locationText);
       found.push({ date: m.date, other: o, sameLocation });
     }
   }

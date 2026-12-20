@@ -1,4 +1,4 @@
-// מסך ההגדרות: פרופיל, תצוגה, וניהול חברים וועדות (לאדמין)
+// מסך ההגדרות: פרופיל, תצוגה, וניהול חברים, ועדות ומקומות (לאדמין)
 import { icons } from './icons.js';
 import {
   esc, el, toast, openModal, confirmDialog, readForm, colorPicker, avatar, PALETTE
@@ -8,7 +8,8 @@ import { getPref, setPref } from './prefs.js';
 import { appConfig } from './firebase-config.js';
 import {
   updateMember, deleteMember, approveRequest, rejectRequest,
-  addCommittee, updateCommittee, deleteCommittee
+  addCommittee, updateCommittee, deleteCommittee,
+  addLocation, updateLocation, deleteLocation
 } from './db.js';
 import { logout } from './auth.js';
 
@@ -129,6 +130,24 @@ function build() {
     </section>
 
     <section class="section">
+      <div class="section-head">
+        <h2>מקומות</h2>
+        ${admin ? `<button class="btn btn-sm btn-outline" data-action="add-location">${icons.plus}<span>הוספה</span></button>` : ''}
+      </div>
+      <div class="card">
+        ${state.locations.map((l) => {
+          const tag = admin ? 'button' : 'div';
+          return `
+          <${tag} class="list-item" ${admin ? `data-action="edit-location" data-id="${esc(l.id)}"` : ''}>
+            <span style="color:var(--text-2);display:flex">${icons.pin}</span>
+            <div class="grow"><div class="title">${esc(l.name)}</div></div>
+            ${admin ? `<span class="chev">${icons.chevron}</span>` : ''}
+          </${tag}>`;
+        }).join('') || `<div class="empty">${admin ? 'הוסף מקומות קבועים (מועדון, בית כנסת, מגרש...). כך האפליקציה תזהיר כשמקום כבר תפוס.' : 'עוד לא הוגדרו מקומות.'}</div>`}
+      </div>
+    </section>
+
+    <section class="section">
       <div class="card">
         <button class="list-item" data-action="logout">
           <span style="color:var(--danger);display:flex">${icons.logout}</span>
@@ -162,6 +181,8 @@ function build() {
       'invite': shareInvite,
       'add-committee': () => committeeDialog(),
       'edit-committee': () => committeeDialog(state.committees.find((c) => c.id === id)),
+      'add-location': () => locationDialog(),
+      'edit-location': () => locationDialog(state.locations.find((l) => l.id === id)),
       'logout': async () => { if (await confirmDialog('להתנתק מהאפליקציה?', { okLabel: 'התנתקות' })) logout(); }
     };
     actions[target.dataset.action]?.();
@@ -339,3 +360,35 @@ function committeeDialog(committee) {
   });
 }
 
+// ===== מקומות =====
+function locationDialog(location) {
+  const isNew = !location;
+  openModal({
+    title: isNew ? 'מקום חדש' : 'עריכת מקום',
+    body: `<div class="form">
+      <label class="field"><span>שם המקום</span>
+        <input name="name" value="${esc(location?.name || '')}" maxlength="40" placeholder="למשל: המועדון"></label>
+      <span class="hint">כשקובעים אירוע במקום שכבר תפוס באותה שעה, האפליקציה תזהיר.</span>
+    </div>`,
+    actions: [
+      ...(!isNew ? [{
+        label: 'מחיקה', kind: 'danger', onClick: async () => {
+          const ok = await confirmDialog(`למחוק את ״${location.name}״? אירועים שקבועים בו יישארו בלי מקום.`,
+            { okLabel: 'מחיקה', danger: true });
+          if (!ok) return false;
+          await deleteLocation(location.id);
+          toast('נמחק', 'success');
+        }
+      }, 'spacer'] : []),
+      { label: 'ביטול', kind: 'ghost' },
+      {
+        label: 'שמירה', kind: 'primary', onClick: async (body) => {
+          const f = readForm(body);
+          if (!f.name) { toast('צריך למלא שם', 'error'); return false; }
+          if (isNew) await addLocation(f); else await updateLocation(location.id, f);
+          toast('נשמר', 'success');
+        }
+      }
+    ]
+  });
+}

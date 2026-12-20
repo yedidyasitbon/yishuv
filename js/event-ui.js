@@ -47,7 +47,13 @@ export function openEventEditor({ event = null, date = null } = {}) {
     </div>
 
     <label class="field"><span>מקום</span>
-      <input name="location" maxlength="60" value="${esc(locationLabel(ev))}" placeholder="למשל: המועדון"></label>
+      <select name="locationId">
+        ${opt('', 'ללא מקום', !ev.locationId && !ev.locationText)}
+        ${state.locations.map((l) => opt(l.id, l.name, l.id === ev.locationId)).join('')}
+        ${opt('__other', 'מקום אחר…', !ev.locationId && !!ev.locationText)}
+      </select></label>
+    <label class="field" data-show="locationText" ${!ev.locationId && ev.locationText ? '' : 'hidden'}><span>איפה?</span>
+      <input name="locationText" maxlength="60" value="${esc(ev.locationText || '')}"></label>
 
     <label class="field"><span>תיאור</span>
       <textarea name="description" maxlength="2000" placeholder="פרטים, מה להביא, איש קשר...">${esc(ev.description || '')}</textarea></label>
@@ -66,6 +72,7 @@ export function openEventEditor({ event = null, date = null } = {}) {
   const $ = (sel) => body.querySelector(sel);
   // שדות שמופיעים לפי בחירות אחרות
   const toggle = (name, show) => { $(`[data-show="${name}"]`).hidden = !show; };
+  f.namedItem('locationId').addEventListener('change', (e) => toggle('locationText', e.target.value === '__other'));
   f.namedItem('recurrence').addEventListener('change', (e) => toggle('until', e.target.value !== 'none'));
 
   const collect = () => {
@@ -79,8 +86,8 @@ export function openEventEditor({ event = null, date = null } = {}) {
       allDay: false,
       startTime: v('startTime') || '19:00',
       endTime: v('endTime') || '20:00',
-      locationId: null,
-      locationText: v('location'),
+      locationId: v('locationId') && v('locationId') !== '__other' ? v('locationId') : null,
+      locationText: v('locationId') === '__other' ? v('locationText') : '',
       description: v('description'),
       recurrence: { type: v('recurrence'), until: v('recurrence') !== 'none' && v('until') ? v('until') : null }
     };
