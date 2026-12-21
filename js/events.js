@@ -16,6 +16,7 @@ export const CATEGORIES = {
 export const RECURRENCE = {
   none: 'לא חוזר',
   weekly: 'כל שבוע',
+  biweekly: 'כל שבועיים',
   monthly: 'כל חודש',
   hebrewYearly: 'כל שנה, לפי התאריך העברי'
 };
@@ -97,10 +98,11 @@ export function occurrences(ev, fromKey, toKey) {
 
   if (type === 'none') {
     push(ev.date);
-  } else if (type === 'weekly') {
+  } else if (type === 'weekly' || type === 'biweekly') {
+    const step = type === 'weekly' ? 7 : 14;
     let d = first;
-    if (d < lookback) d = addDays(first, Math.floor((lookback - first) / (7 * DAY)) * 7);
-    for (; d <= to; d = addDays(d, 7)) {
+    if (d < lookback) d = addDays(first, Math.floor((lookback - first) / (step * DAY)) * step);
+    for (; d <= to; d = addDays(d, step)) {
       const k = dateKey(d);
       if (k > until) break;
       push(k);

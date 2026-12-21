@@ -4,7 +4,7 @@ import { esc } from './ui.js';
 import { state, subscribe } from './store.js';
 import { dateKey, addDays, today } from './hebrew.js';
 import { ensureEventsRange } from './events.js';
-import { isDiscussed, upcomingMeetings, meetingKey } from './topic-data.js';
+import { isDiscussed, nextLeadMeeting, meetingKey } from './topic-data.js';
 import { topicRow, openTopicEditor, meetingLabel, toggleDiscussed } from './topic-ui.js';
 
 let view = sessionStorage.getItem('topics.view') || 'open';
@@ -22,7 +22,7 @@ function render(container) {
     const t0 = dateKey(today());
     // מפגש לכל מי שיש לו נושאים פתוחים, ותמיד גם המפגש הקרוב
     const meetings = new Map();
-    const next = upcomingMeetings()[0];
+    const next = nextLeadMeeting();
     if (next) meetings.set(meetingKey(next.event.id, next.date),
       { eventId: next.event.id, date: next.date, title: next.event.title, time: next.event.startTime, items: [] });
     for (const t of open) {

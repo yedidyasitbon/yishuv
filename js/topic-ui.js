@@ -3,7 +3,7 @@ import { esc, el, toast, openModal, confirmDialog, avatar } from './ui.js';
 import { state, committeeById, memberById } from './store.js';
 import { parseKey, fmtDayLong } from './hebrew.js';
 import {
-  saveTopic, setDiscussed, deleteTopic, isDiscussed, canDeleteTopic, upcomingMeetings, meetingKey
+  saveTopic, setDiscussed, deleteTopic, isDiscussed, canDeleteTopic, upcomingMeetings, meetingKey, isLeadMeeting
 } from './topic-data.js';
 
 // ״מפגש צוות מוביל · יום שלישי, 22 בדצמבר 2026 · 20:30״
@@ -56,19 +56,25 @@ export async function toggleDiscussed(id) {
 export function openTopicEditor({ topic = null, meeting = undefined } = {}) {
   const isNew = !topic;
   const t = topic || {};
-  const options = upcomingMeetings().slice(0, 10).map((o) => ({
+  // קודם מפגשי הצוות המוביל, ואחריהם מפגשים של ועדות
+  const options = upcomingMeetings().map((o) => ({
     key: meetingKey(o.event.id, o.date), eventId: o.event.id, date: o.date, title: o.event.title,
-    label: meetingLabel(o.event.title, o.date, o.event.startTime)
+    label: meetingLabel(o.event.title, o.date, o.event.startTime), lead: isLeadMeeting(o.event)
   }));
+  const lead = options.filter((o) => o.lead).slice(0, 6);
+  const others = options.filter((o) => !o.lead).slice(0, 8);
   // מפגש שכבר שויך (או שהגיעו ממנו) ולא ברשימה, למשל אירוע שאינו ישיבה
   const current = !isNew && t.eventId ? { eventId: t.eventId, date: t.eventDate, title: t.eventTitle }
     : meeting || null;
-  if (current && !options.some((o) => o.key === meetingKey(current.eventId, current.date))) {
-    options.unshift({ key: meetingKey(current.eventId, current.date), ...current,
-      label: meetingLabel(current.title, current.date) });
+  if (current && ![...lead, ...others].some((o) => o.key === meetingKey(current.eventId, current.date))) {
+    const o = { key: meetingKey(current.eventId, current.date), ...current, label: meetingLabel(current.title, current.date) };
+    if (isLeadMeeting(current)) lead.unshift(o); else others.unshift(o);
   }
+  const all = [...lead, ...others];
+  // ברירת מחדל לנושא חדש: המפגש הקרוב של הצוות המוביל
   const selectedKey = current ? meetingKey(current.eventId, current.date)
-    : (isNew && meeting === undefined ? options[0]?.key || '' : '');
+    : (isNew && meeting === undefined ? (lead[0] || others[0])?.key || '' : '');
+  const optList = (list) => list.map((o) => `<option value="${esc(o.key)}" ${o.key === selectedKey ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
 
   const body = el(`<form class="form" onsubmit="return false">
     <label class="field"><span>על מה רוצים לדבר?</span>
@@ -77,10 +83,11 @@ export function openTopicEditor({ topic = null, meeting = undefined } = {}) {
       <textarea name="description" rows="3" maxlength="2000" placeholder="רקע, שאלות, מה צריך להחליט…">${esc(t.description || '')}</textarea></label>
     <label class="field"><span>לאיזה מפגש?</span>
       <select name="meeting">
+        ${lead.length ? `<optgroup label="מפגשי הצוות המוביל">${optList(lead)}</optgroup>` : ''}
+        ${others.length ? `<optgroup label="מפגשים של ועדות">${optList(others)}</optgroup>` : ''}
         <option value="">עוד לא, רק לרשימה</option>
-        ${options.map((o) => `<option value="${esc(o.key)}" ${o.key === selectedKey ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
       </select>
-      ${options.length ? '' : '<span class="hint">אין מפגשים בלוח בחודשיים הקרובים. מפגש = אירוע מסוג ״ישיבה״ או ששמו כולל ״צוות מוביל״.</span>'}</label>
+      ${all.length ? '' : '<span class="hint">אין מפגשים בלוח בחודשיים הקרובים. מפגש = אירוע מסוג ״ישיבה״ או ששמו כולל ״צוות מוביל״.</span>'}</label>
     ${state.committees.length ? `<label class="field"><span>ועדה (לא חובה)</span>
       <select name="committeeId">
         <option value="">כללי</option>
@@ -104,7 +111,7 @@ export function openTopicEditor({ topic = null, meeting = undefined } = {}) {
       label: 'שמירה', kind: 'primary', onClick: async () => {
         const f = body.elements;
         const v = (n) => (f.namedItem(n)?.value || '').trim();
-        const m = options.find((o) => o.key === v('meeting'));
+        const m = all.find((o) => o.key === v('meeting'));
         const data = {
           title: v('title'),
           description: v('description'),

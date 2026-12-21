@@ -15,6 +15,9 @@ const VTIMEZONE = [
   'END:VTIMEZONE'
 ];
 
+// חזרות שהיומנים יודעים לחשב לבד
+const RRULE = { weekly: 'FREQ=WEEKLY', biweekly: 'FREQ=WEEKLY;INTERVAL=2', monthly: 'FREQ=MONTHLY' };
+
 const esc = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 const ymd = (key) => key.replace(/-/g, '');
 const hm = (t) => (t || '00:00').replace(':', '') + '00';
@@ -68,8 +71,8 @@ export function buildIcs(ev, startKey) {
   const type = ev.recurrence?.type || 'none';
   const until = ev.recurrence?.until;
   let events;
-  if (type === 'weekly' || type === 'monthly') {
-    let rrule = `FREQ=${type === 'weekly' ? 'WEEKLY' : 'MONTHLY'}`;
+  if (RRULE[type]) {
+    let rrule = RRULE[type];
     if (until) rrule += `;UNTIL=${ymd(until)}T235959Z`;
     events = vevent(ev, ev.date, { uid: ev.id, rrule, exdates: ev.exceptions });
   } else if (type === 'hebrewYearly') {
@@ -102,7 +105,7 @@ export function addToMyCalendar(ev, startKey) {
 // באפליקציה לאנדרואיד: נפתח מסך "אירוע חדש" של היומן בטלפון, עם הפרטים
 function addInAndroidApp(ev, startKey) {
   const type = ev.recurrence?.type || 'none';
-  const series = type === 'weekly' || type === 'monthly';
+  const series = !!RRULE[type];
   const day = series ? ev.date : startKey;
   const at = (t) => {
     const [y, m, d] = day.split('-').map(Number);
@@ -111,7 +114,7 @@ function addInAndroidApp(ev, startKey) {
   };
   let rrule = '';
   if (series) {
-    rrule = `FREQ=${type === 'weekly' ? 'WEEKLY' : 'MONTHLY'}`;
+    rrule = RRULE[type];
     if (ev.recurrence?.until) rrule += `;UNTIL=${ymd(ev.recurrence.until)}T235959Z`;
   }
   const com = committeeById(ev.committeeId);

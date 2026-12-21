@@ -51,6 +51,15 @@ export const topicsForMeeting = (eventId, date) =>
 // אירוע שהוא מפגש של הצוות: מסוג ״ישיבה״, או שכתוב בשם ״צוות מוביל״
 export const isTeamMeeting = (ev) => ev.category === 'meeting' || /צוות מוביל/.test(ev.title || '');
 
+// מפגש של הצוות המוביל עצמו (לא של ועדה)
+export const isLeadMeeting = (ev) => /צוות מוביל/.test(ev.title || '');
+
+/** המפגש הקרוב של הצוות המוביל (ואם אין – המפגש הקרוב בכלל) */
+export function nextLeadMeeting() {
+  const list = upcomingMeetings();
+  return list.find((o) => isLeadMeeting(o.event)) || list[0] || null;
+}
+
 /** המפגשים הקרובים (מהיום עד 60 יום קדימה), לפי תאריך: [{ event, date, start }] */
 export function upcomingMeetings(days = 60) {
   const from = dateKey(today());
