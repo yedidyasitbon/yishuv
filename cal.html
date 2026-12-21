@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>הוספה ליומן</title>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 32px 20px; text-align: center; color: #1f2937; }
+    a.btn { display: inline-block; margin-top: 16px; padding: 14px 22px; border-radius: 12px; background: #2563eb; color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+    p { color: #6b7280; }
+  </style>
+</head>
+<body>
+  <h2>הוספה ליומן</h2>
+  <a class="btn" id="go" href="#">הוסף ליומן</a>
+  <p>אחרי ההוספה אפשר לסגור את החלון הזה.</p>
+  <script>
+    // פרטי האירוע מגיעים אחרי הסימן # (לא נשלחים לשום שרת) ונפתחים כקובץ יומן
+    (function () {
+      var ics = '';
+      try { ics = decodeURIComponent(location.hash.slice(1)); } catch (e) {}
+      var url = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+      document.getElementById('go').href = url;
+      if (ics) location.href = url;
+    })();
+  </script>
+</body>
+</html>

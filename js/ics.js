@@ -83,24 +83,54 @@ export function buildIcs(ev, startKey) {
     ...VTIMEZONE, ...events, 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
 
-const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
+export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent)
   || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-// פותח את הקובץ: באייפון נפתח חלון "הוספה ליומן", במקומות אחרים הקובץ יורד ונפתח ביומן
-export function addToMyCalendar(ev, startKey) {
-  const blob = new Blob([buildIcs(ev, startKey)], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  if (isIOS()) {
-    // באפליקציה שמותקנת למסך הבית חלון חדש נפתח בתוך ספארי עם כפתור "סיום", כך שלא יוצאים מהאפליקציה
-    const w = window.open(url, '_blank');
-    if (!w) location.href = url;
-  } else {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${(ev.title || 'event').replace(/[\\/:*?"<>|]/g, '').slice(0, 40)}.ics`;
-    document.body.append(a);
-    a.click();
-    a.remove();
+const fileName = (ev) => `${(ev.title || 'event').replace(/[\\/:*?"<>|]/g, '').slice(0, 40) || 'event'}.ics`;
+
+/**
+ * פותח את הקובץ ביומן של המכשיר.
+ * method (זמני, לבדיקה באייפון): share | page | data | download
+ */
+export function addToMyCalendar(ev, startKey, method = 'download') {
+  const ics = buildIcs(ev, startKey);
+  if (method === 'share') {
+    const file = new File([ics], fileName(ev), { type: 'text/calendar' });
+    if (navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
+      return;
+    }
+    method = 'download';
   }
+  if (method === 'page') {
+    // דף באתר שפותח את הקובץ בתוך ספארי
+    window.open(new URL('cal.html', location.href).href.split('#')[0] + '#' + encodeURIComponent(ics), '_blank');
+    return;
+  }
+  if (method === 'data') {
+    window.open('data:text/calendar;charset=utf-8,' + encodeURIComponent(ics), '_blank');
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName(ev);
+  document.body.append(a);
+  a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// באייפון: בינתיים מציעים כמה דרכים, כדי לבדוק איזו עובדת
+export function openAddToCalendar(ev, startKey, openModal) {
+  if (!isIOS()) { addToMyCalendar(ev, startKey); return; }
+  const opts = [['share', 'דרך 1 – שיתוף'], ['page', 'דרך 2 – דף בספארי'], ['data', 'דרך 3 – פתיחה ישירה'], ['download', 'דרך 4 – הורדת קובץ']];
+  const body = document.createElement('div');
+  body.innerHTML = `<p style="margin-top:0">בדיקה זמנית: נסה כל דרך ותגיד איזו פתחה את היומן. אם נפתח מסך לבן – סגור אותו ב־X.</p>
+    <div style="display:grid;gap:8px">${opts.map(([k, l]) => `<button type="button" class="btn btn-outline" data-m="${k}">${l}</button>`).join('')}</div>`;
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-m]');
+    if (b) addToMyCalendar(ev, startKey, b.dataset.m);
+  });
+  openModal({ title: 'הוספה ליומן', body, actions: [{ label: 'סגירה', kind: 'ghost' }] });
 }

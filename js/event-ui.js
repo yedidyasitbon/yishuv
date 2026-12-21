@@ -10,7 +10,7 @@ import {
   occurrences, timeLabel, recurrenceLabel, eventColor, canEdit, spanOf
 } from './events.js';
 import { commentsBlock } from './comments.js';
-import { addToMyCalendar } from './ics.js';
+import { openAddToCalendar } from './ics.js';
 import { tasksForEvent } from './task-data.js';
 import { openTaskEditor, openTaskDetails, switchModal } from './task-ui.js';
 import { taskRow, toggleDone } from './tasks.js';
@@ -111,7 +111,7 @@ export function openEventEditor({ event = null, date = null } = {}) {
           if (isNew) {
             toast('האירוע נוסף', 'success', 8000, {
               label: 'הוסף ליומן שלי',
-              onClick: () => addToMyCalendar({ ...data, id, exceptions: [] }, data.date)
+              onClick: () => openAddToCalendar({ ...data, id, exceptions: [] }, data.date, openModal)
             });
           } else toast('נשמר', 'success');
         }
@@ -176,7 +176,7 @@ export function openEventDetails(event, occDate) {
     </div>
   </div>`);
 
-  body.querySelector('[data-add-cal]').addEventListener('click', () => addToMyCalendar(ev, startKey));
+  body.querySelector('[data-add-cal]').addEventListener('click', () => openAddToCalendar(ev, startKey, openModal));
 
   // משימות שקשורות לאירוע (למשל: להזמין כיבוד, לשלוח הודעה לישוב)
   const tasksEl = el(`<div class="ev-tasks">
