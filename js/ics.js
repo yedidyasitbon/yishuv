@@ -88,6 +88,7 @@ const fileName = (ev) => `${(ev.title || 'event').replace(/[\\/:*?"<>|]/g, '').s
 // מוריד קובץ יומן: באייפון נפתח חלון "אירוע" עם כפתור הוספה ללוח השנה,
 // במחשב ובאנדרואיד הקובץ נפתח ביומן ברירת המחדל
 export function addToMyCalendar(ev, startKey) {
+  if (window.AndroidApp?.addEvent) { addInAndroidApp(ev, startKey); return; }
   const url = URL.createObjectURL(new Blob([buildIcs(ev, startKey)], { type: 'text/calendar;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
@@ -96,4 +97,27 @@ export function addToMyCalendar(ev, startKey) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// באפליקציה לאנדרואיד: נפתח מסך "אירוע חדש" של היומן בטלפון, עם הפרטים
+function addInAndroidApp(ev, startKey) {
+  const type = ev.recurrence?.type || 'none';
+  const series = type === 'weekly' || type === 'monthly';
+  const day = series ? ev.date : startKey;
+  const at = (t) => {
+    const [y, m, d] = day.split('-').map(Number);
+    const [h, mi] = (t || '00:00').split(':').map(Number);
+    return new Date(y, m - 1, d, h, mi).getTime();
+  };
+  let rrule = '';
+  if (series) {
+    rrule = `FREQ=${type === 'weekly' ? 'WEEKLY' : 'MONTHLY'}`;
+    if (ev.recurrence?.until) rrule += `;UNTIL=${ymd(ev.recurrence.until)}T235959Z`;
+  }
+  const com = committeeById(ev.committeeId);
+  window.AndroidApp.addEvent(JSON.stringify({
+    title: ev.title || '',
+    description: [ev.description, com && `ועדה: ${com.name}`].filter(Boolean).join('\n\n'),
+    begin: at(ev.startTime), end: at(ev.endTime), rrule
+  }));
 }
