@@ -43,9 +43,15 @@ export const isSilentError = (e) =>
   ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e?.code);
 
 // ===== הודעות קופצות =====
-export function toast(message, type = 'info', ms = 3200) {
+// action: { label, onClick } – כפתור בתוך ההודעה (למשל "הוסף ליומן שלי")
+export function toast(message, type = 'info', ms = 3200, action = null) {
   const box = document.getElementById('toasts');
-  const t = el(`<div class="toast ${type}">${esc(message)}</div>`);
+  const t = el(`<div class="toast ${type}"><span>${esc(message)}</span></div>`);
+  if (action) {
+    const b = el(`<button type="button" class="toast-action">${esc(action.label)}</button>`);
+    b.addEventListener('click', () => { t.remove(); action.onClick(); });
+    t.append(b);
+  }
   box.append(t);
   setTimeout(() => t.remove(), ms);
 }

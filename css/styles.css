@@ -395,6 +395,13 @@ button.list-item:hover { background: var(--surface-2); }
   animation: slide-up .2s ease-out;
   max-width: 480px;
 }
+.toast:has(.toast-action) { display: flex; align-items: center; gap: 12px; pointer-events: auto; }
+.toast-action {
+  flex: none; font: inherit; font-weight: 600;
+  background: color-mix(in srgb, currentColor 18%, transparent); color: inherit;
+  border: 0; border-radius: 8px; padding: 6px 10px; cursor: pointer;
+}
+.add-cal { width: 100%; margin-top: 4px; }
 .toast.error { background: var(--danger); color: #fff; }
 .toast.success { background: var(--success); color: #fff; }
 @media (min-width: 900px) { #toasts { bottom: 24px; } }

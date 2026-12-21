@@ -10,6 +10,7 @@ import {
   occurrences, timeLabel, recurrenceLabel, eventColor, canEdit, spanOf
 } from './events.js';
 import { commentsBlock } from './comments.js';
+import { addToMyCalendar } from './ics.js';
 import { tasksForEvent } from './task-data.js';
 import { openTaskEditor, openTaskDetails, switchModal } from './task-ui.js';
 import { taskRow, toggleDone } from './tasks.js';
@@ -106,8 +107,13 @@ export function openEventEditor({ event = null, date = null } = {}) {
           try { data = collect(); } catch (e) { toast(e.message, 'error'); return false; }
           const conflicts = await findConflicts({ ...data, exceptions: ev.exceptions || [] }, ev.id);
           if (conflicts.length && !(await confirmConflicts(conflicts))) return false;
-          await saveEvent(ev.id, data);
-          toast(isNew ? 'האירוע נוסף' : 'נשמר', 'success');
+          const id = await saveEvent(ev.id, data);
+          if (isNew) {
+            toast('האירוע נוסף', 'success', 8000, {
+              label: 'הוסף ליומן שלי',
+              onClick: () => addToMyCalendar({ ...data, id, exceptions: [] }, data.date)
+            });
+          } else toast('נשמר', 'success');
         }
       }
     ]
@@ -165,9 +171,12 @@ export function openEventDetails(event, occDate) {
       <div class="ev-row">${icons.clock}<div>${ev.allDay ? 'כל היום' : `<bdi dir="ltr">${esc(ev.startTime)}–${esc(ev.endTime)}</bdi>`}</div></div>
       ${recurring ? `<div class="ev-row">${icons.repeat}<div>${esc(recurrenceLabel(ev))}</div></div>` : ''}
       ${ev.description ? `<div class="ev-desc">${esc(ev.description)}</div>` : ''}
+      <button type="button" class="btn btn-outline add-cal" data-add-cal>${icons.calendar}<span>הוסף ליומן שלי</span></button>
       <div class="muted small">נוצר על ידי ${esc(creator?.displayName || 'חבר לשעבר')}</div>
     </div>
   </div>`);
+
+  body.querySelector('[data-add-cal]').addEventListener('click', () => addToMyCalendar(ev, startKey));
 
   // משימות שקשורות לאירוע (למשל: להזמין כיבוד, לשלוח הודעה לישוב)
   const tasksEl = el(`<div class="ev-tasks">
